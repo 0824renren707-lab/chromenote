@@ -126,6 +126,7 @@
         <button id="liveBtn" class="btn live" type="button">配信開始</button>
         <button id="lineShareBtn" class="btn line-btn" type="button">LINEで送る</button>
         <button id="copyUrlBtn" class="btn" type="button">リンクコピー</button>
+        <button id="syncNowBtn" class="btn" type="button">再同期</button>
         <button id="clearBtn" class="btn" type="button">表示クリア</button>
         <button id="wipeAllBtn" class="btn danger" type="button">全消し</button>
         <span id="status" class="status">接続中...</span>
@@ -265,13 +266,22 @@
       const myId = localStorage.getItem('cn_client_id') || crypto.randomUUID();
       localStorage.setItem('cn_client_id', myId);
       nameInp.value = localStorage.getItem('cn_name') || '自分';
-      roomSel.value = localStorage.getItem('cn_room') || 'main';
+
+      const urlRoom = new URLSearchParams(location.search).get('room');
+      const initialRoom = urlRoom || localStorage.getItem('cn_room') || 'main';
+      if ([...roomSel.options].some((o) => o.value === initialRoom)) {
+        roomSel.value = initialRoom;
+      } else {
+        roomSel.value = 'main';
+      }
+      localStorage.setItem('cn_room', roomSel.value);
       lanWsInp.value = localStorage.getItem('cn_lan_ws') || '';
 
       const BTN_STORAGE_KEY = 'cn_ubuntu_buttons_v1';
       const msgElements = new Map();
       const deletedTargets = new Set();
       const seenIds = new Set();
+      const seenMsgKeys = new Set();
       let maxRowId = 0;
       let lastClearId = 0;
       let loading = false;
@@ -284,7 +294,9 @@
       let liveTimer = null;
       let liveVideoEl = null;
 
+      const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('chromenote_sync_v1') : null;
       let lanSocket = null;
+
       function connectLan(url) {
         if (lanSocket) { try { lanSocket.close(); } catch {} lanSocket = null; }
         const target = (url || '').trim();
@@ -313,10 +325,14 @@
       lanConnectBtn.addEventListener('click', () => connectLan(lanWsInp.value));
       if (lanWsInp.value.trim()) connectLan(lanWsInp.value.trim());
 
-      function broadcastLan(row) {
+      function broadcastLocal(row) {
+        if (bc) { try { bc.postMessage(row); } catch {} }
         if (lanSocket && lanSocket.readyState === WebSocket.OPEN) {
-          lanSocket.send(JSON.stringify(row));
+          try { lanSocket.send(JSON.stringify(row)); } catch {}
         }
+      }
+      if (bc) {
+        bc.onmessage = (ev) => { if (ev.data) applyRow(ev.data, false); };
       }
 
       function clearCanvasLocal() {
@@ -376,7 +392,7 @@
       async function sendCmd(op, extra = {}) {
         const who = nameInp.value.trim() || '自分';
         const row = { who, payload: { op, room: roomSel.value, sender_id: myId, ...extra } };
-        broadcastLan(row);
+        broadcastLocal(row);
         const { error } = await supabase.from('commands').insert([row]);
         if (error) throw new Error('送信エラー: ' + error.message);
       }
@@ -635,13 +651,14 @@
 
         const rowKey = p.msg_id || (row.id !== undefined ? `id_${row.id}` : '');
         if (p.op === 'clear') {
-          board.innerHTML = ''; msgElements.clear(); deletedTargets.clear();
+          board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); seenMsgKeys.clear();
           if (typeof row.id === 'number') lastClearId = Math.max(lastClearId, row.id);
           return;
         }
         if (isHistory && typeof row.id === 'number' && row.id <= lastClearId) return;
         if (p.op === 'delete') { removeMessageByKey(p.target_key); return; }
         if (rowKey && deletedTargets.has(String(rowKey))) return;
+        if (p.msg_id && seenMsgKeys.has(String(p.msg_id))) return;
 
         const isMe = p.sender_id ? p.sender_id === myId : (row.who === nameInp.value.trim());
         const wrap = document.createElement('div');
@@ -672,6 +689,7 @@
         board.appendChild(wrap);
         board.scrollTop = board.scrollHeight;
         if (rowKey) msgElements.set(String(rowKey), wrap);
+        if (p.msg_id) seenMsgKeys.add(String(p.msg_id));
       }
 
       async function loadInitial() {
@@ -679,7 +697,7 @@
         try {
           const { data, error } = await supabase.from('commands').select('*').order('id', { ascending: true }).limit(300);
           if (error) { statusEl.textContent = '読込エラー: ' + error.message; return; }
-          board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); seenIds.clear(); lastClearId = 0;
+          board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); seenIds.clear(); seenMsgKeys.clear(); lastClearId = 0;
           const rows = data || [];
           for (const r of rows) {
             const p = r.payload || {};
@@ -695,8 +713,11 @@
       }
 
       async function pollDelta() {
-        if (loading || maxRowId <= 0) return;
-        const { data, error } = await supabase.from('commands').select('*').gt('id', maxRowId).order('id', { ascending: true }).limit(100);
+        if (loading) return;
+        const q = maxRowId > 0
+          ? supabase.from('commands').select('*').gt('id', maxRowId).order('id', { ascending: true }).limit(100)
+          : supabase.from('commands').select('*').order('id', { ascending: true }).limit(100);
+        const { data, error } = await q;
         if (!error && Array.isArray(data) && data.length > 0) {
           for (const r of data) await applyRow(r, false);
         }
@@ -730,7 +751,13 @@
       });
 
       nameInp.addEventListener('change', () => localStorage.setItem('cn_name', nameInp.value.trim() || '自分'));
-      roomSel.addEventListener('change', () => { localStorage.setItem('cn_room', roomSel.value); loadInitial(); });
+      roomSel.addEventListener('change', () => {
+        localStorage.setItem('cn_room', roomSel.value);
+        const u = new URL(location.href);
+        u.searchParams.set('room', roomSel.value);
+        history.replaceState(null, '', u.toString());
+        loadInitial();
+      });
       fileInp.addEventListener('change', () => { fileNameEl.textContent = (fileInp.files && fileInp.files[0]) ? fileInp.files[0].name : ''; });
 
       document.querySelectorAll('[data-theme]').forEach((btn) => {
@@ -739,18 +766,23 @@
 
       document.getElementById('lineShareBtn').addEventListener('click', () => {
         const draft = textInp.value.trim();
-        const pageUrl = location.origin + location.pathname;
+        const u = new URL(location.origin + location.pathname);
+        u.searchParams.set('room', roomSel.value);
+        const pageUrl = u.toString();
         const body = draft ? `${draft}\n${pageUrl}` : `Chromeノート: ${pageUrl}`;
         window.open('https://line.me/R/msg/text/?' + encodeURIComponent(body), '_blank', 'noopener,noreferrer');
       });
       document.getElementById('copyUrlBtn').addEventListener('click', async () => {
-        const url = location.origin + location.pathname;
+        const u = new URL(location.origin + location.pathname);
+        u.searchParams.set('room', roomSel.value);
+        const url = u.toString();
         try { await navigator.clipboard.writeText(url); statusEl.textContent = 'リンクコピー済'; } catch { statusEl.textContent = url; }
       });
+      document.getElementById('syncNowBtn').addEventListener('click', () => { pollDelta(); });
       document.getElementById('clearBtn').addEventListener('click', () => { board.innerHTML = ''; msgElements.clear(); });
       document.getElementById('wipeAllBtn').addEventListener('click', async () => {
         if (!confirm('このルームのメッセージを全員分ぜんぶ消す？')) return;
-        board.innerHTML = ''; msgElements.clear(); deletedTargets.clear();
+        board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); seenMsgKeys.clear();
         await sendCmd('clear');
       });
 
@@ -758,7 +790,10 @@
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'commands' }, (payload) => applyRow(payload.new, false))
         .subscribe((st) => { statusEl.textContent = 'Realtime: ' + st; });
 
-      setInterval(pollDelta, 3000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) pollDelta(); });
+      window.addEventListener('focus', () => { pollDelta(); });
+
+      setInterval(pollDelta, 2000);
       loadInitial();
     }
   </script>
