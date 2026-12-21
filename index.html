@@ -20,8 +20,7 @@
     .meta{font-size:11px;color:#eef3f8;padding:0 4px}
     .b{display:inline-block;padding:10px 14px;border-radius:16px;background:#ffffff;color:#111;word-break:break-word;white-space:pre-wrap;box-shadow:0 1px 2px rgba(0,0,0,.12)}
     .msg.me .b{background:#a6e37d;color:#111}
-    .b img{display:block;max-width:min(360px,70vw);max-height:360px;border-radius:10px;margin-top:4px;object-fit:contain}
-    .cmd-tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;background:rgba(0,0,0,.12);margin-bottom:4px}
+    .b img{display:block;max-width:min(360px,70vw);max-height:360px;border-radius:10px;margin-top:6px;object-fit:contain}
     .status{font-size:12px;color:#444;padding:2px 4px}
 
     body.theme-retro .board{background:#0b192c;color:#7ef9a9}
@@ -69,10 +68,9 @@
     const statusEl = document.getElementById('status');
     const clearBtn = document.getElementById('clearBtn');
 
-    function isSafeImageUrl(url) {
-      if (typeof url !== 'string') return false;
-      return /^https?:\/\//i.test(url) || /^data:image\/(png|jpeg|jpg|gif|webp);base64,/i.test(url);
-    }
+    const isSafeImageUrl = (u) =>
+      typeof u === 'string' &&
+      (/^https?:\/\//i.test(u.trim()) || /^data:image\/(png|jpeg|jpg|gif|webp);base64,/i.test(u.trim()));
 
     function renderRow(row) {
       const p = row.payload || {};
@@ -92,28 +90,23 @@
       const bubble = document.createElement('div');
       bubble.className = 'b';
 
-      if (p.op) {
-        const tag = document.createElement('div');
-        tag.className = 'cmd-tag';
-        tag.textContent = '/' + p.op;
-        bubble.appendChild(tag);
-      }
-
       const imgSrc = p.image || p.image_url || p.url || (isSafeImageUrl(p.text) ? p.text : '');
-      if (p.text && !isSafeImageUrl(p.text)) {
-        const txt = document.createElement('div');
-        txt.textContent = p.text;
-        bubble.appendChild(txt);
-      } else if (!imgSrc && Object.keys(p).length > 0) {
-        const txt = document.createElement('div');
-        txt.textContent = JSON.stringify(p);
-        bubble.appendChild(txt);
+      const text = p.text && !isSafeImageUrl(p.text) ? p.text : '';
+
+      if (text) {
+        const t = document.createElement('div');
+        t.textContent = text;
+        bubble.appendChild(t);
+      } else if (!imgSrc && Object.keys(p).length > 0 && p.op !== 'say') {
+        const t = document.createElement('div');
+        t.textContent = `[${p.op}]`;
+        bubble.appendChild(t);
       }
 
       if (isSafeImageUrl(imgSrc)) {
         const img = document.createElement('img');
         img.src = imgSrc;
-        img.alt = '送信画像';
+        img.alt = '画像';
         img.loading = 'lazy';
         bubble.appendChild(img);
       }
@@ -141,8 +134,7 @@
 
     document.querySelectorAll('[data-theme]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const theme = btn.dataset.theme;
-        document.body.className = theme;
+        document.body.className = btn.dataset.theme;
         document.querySelectorAll('[data-theme]').forEach((b) => b.classList.toggle('active', b === btn));
       });
     });
