@@ -16,12 +16,15 @@
     main{flex:1;min-height:0;padding:8px;display:flex;flex-direction:column}
     .card{flex:1;min-height:0;background:#fff;border-radius:14px;padding:8px;display:flex;flex-direction:column;overflow:hidden;gap:8px}
     .board{flex:1;min-height:0;overflow:auto;background:#7c96b4;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
-    .msg{max-width:82%;align-self:flex-start;display:flex;flex-direction:column;gap:2px}
+    .msg{max-width:85%;align-self:flex-start;display:flex;flex-direction:column;gap:2px}
     .msg.me{align-self:flex-end;align-items:flex-end}
     .meta{font-size:11px;color:#eef3f8;padding:0 4px}
     .b{display:inline-block;padding:10px 14px;border-radius:16px;background:#ffffff;color:#111;word-break:break-word;white-space:pre-wrap;box-shadow:0 1px 2px rgba(0,0,0,.12)}
     .msg.me .b{background:#a6e37d;color:#111}
     .b img,.b video{display:block;max-width:min(360px,70vw);max-height:360px;border-radius:10px;margin-top:6px;object-fit:contain;background:#000}
+    .canvas-box{background:#fff;border-radius:12px;padding:8px;border:1px solid #c7c3b8;display:flex;flex-direction:column;gap:6px;max-width:min(460px,82vw)}
+    .canvas-head{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;color:#222}
+    .canvas-box canvas{width:100%;height:220px;background:#fff;border:1px solid #d4d4d8;border-radius:8px;touch-action:none;cursor:crosshair}
     .composer{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
     .composer input[type="text"]{flex:1;min-width:180px;border:1px solid #c7c3b8;border-radius:10px;padding:9px 12px;font-size:14px}
     .send{background:#16a34a;color:#fff;border-color:#15803d}
@@ -66,10 +69,10 @@
       <div class="card">
         <div id="board" class="board"></div>
         <form id="form" class="composer">
-          <input id="textInp" type="text" placeholder="メッセージを入力..." />
-          <input id="mediaUrlInp" class="inp" style="width:190px" placeholder="画像/動画URL（任意）" />
+          <input id="textInp" type="text" placeholder="メッセージ、または /canvas /clear" />
+          <input id="mediaUrlInp" class="inp" style="width:180px" placeholder="画像/動画URL（任意）" />
           <label class="btn" style="cursor:pointer">
-            ファイル選択
+            動画/画像選択
             <input id="fileInp" type="file" accept="image/*,video/*" hidden />
           </label>
           <span id="fileName" class="status"></span>
@@ -101,31 +104,166 @@
     nameInp.value = localStorage.getItem('cn_name') || '自分';
     roomSel.value = localStorage.getItem('cn_room') || 'main';
 
+    const canvases = new Map();
+    const seenIds = new Set();
+
     nameInp.addEventListener('change', () => localStorage.setItem('cn_name', nameInp.value.trim() || '自分'));
     roomSel.addEventListener('change', () => {
       localStorage.setItem('cn_room', roomSel.value);
       loadInitial();
     });
-
     fileInp.addEventListener('change', () => {
       const f = fileInp.files && fileInp.files[0];
       fileNameEl.textContent = f ? f.name : '';
     });
 
     const isHttpUrl = (u) => typeof u === 'string' && /^https?:\/\//i.test(u.trim());
-    const isVideoUrl = (u) => /\.(mp4|webm|mov|ogg)(\?.*)?$/i.test(u.trim());
+    const isVideoUrl = (u) => /\.(mp4|webm|mov|ogg|m4v)(\?.*)?$/i.test(u.trim());
+
+    function drawStroke(ctx, s) {
+      if (!s || !Array.isArray(s.points) || s.points.length < 2) return;
+      ctx.save();
+      ctx.strokeStyle = s.color || '#111111';
+      ctx.lineWidth = s.width || 3;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(s.points[0].x, s.points[0].y);
+      for (let i = 1; i < s.points.length; i++) ctx.lineTo(s.points[i].x, s.points[i].y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function ensureCanvasCard(canvasId, title, who, isMe) {
+      if (canvases.has(canvasId)) return canvases.get(canvasId);
+
+      const wrap = document.createElement('div');
+      wrap.className = 'msg' + (isMe ? ' me' : '');
+
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.textContent = `${who || 'ゲスト'} ・ キャンバス`;
+
+      const box = document.createElement('div');
+      box.className = 'canvas-box';
+
+      const head = document.createElement('div');
+      head.className = 'canvas-head';
+      const label = document.createElement('strong');
+      label.textContent = title || 'お絵かきキャンバス';
+
+      const tools = document.createElement('div');
+      tools.style.display = 'flex';
+      tools.style.gap = '4px';
+
+      const colorInp = document.createElement('input');
+      colorInp.type = 'color';
+      colorInp.value = '#111111';
+
+      const wipeBtn = document.createElement('button');
+      wipeBtn.type = 'button';
+      wipeBtn.className = 'btn';
+      wipeBtn.textContent = '消去';
+
+      tools.append(colorInp, wipeBtn);
+      head.append(label, tools);
+
+      const cvs = document.createElement('canvas');
+      cvs.width = 440;
+      cvs.height = 220;
+      const ctx = cvs.getContext('2d');
+
+      let drawing = false;
+      let currentPoints = [];
+
+      const getPos = (e) => {
+        const r = cvs.getBoundingClientRect();
+        return {
+          x: ((e.clientX - r.left) / r.width) * cvs.width,
+          y: ((e.clientY - r.top) / r.height) * cvs.height
+        };
+      };
+
+      cvs.addEventListener('pointerdown', (e) => {
+        drawing = true;
+        cvs.setPointerCapture(e.pointerId);
+        currentPoints = [getPos(e)];
+      });
+
+      cvs.addEventListener('pointermove', (e) => {
+        if (!drawing) return;
+        const pt = getPos(e);
+        const prev = currentPoints[currentPoints.length - 1];
+        currentPoints.push(pt);
+        drawStroke(ctx, { points: [prev, pt], color: colorInp.value, width: 3 });
+      });
+
+      const finishStroke = async () => {
+        if (!drawing) return;
+        drawing = false;
+        if (currentPoints.length < 2) return;
+        const stroke = { points: currentPoints, color: colorInp.value, width: 3 };
+        currentPoints = [];
+        await supabase.from('commands').insert([{
+          who: nameInp.value.trim() || '自分',
+          payload: { op: 'draw', room: roomSel.value, sender_id: myId, canvas_id: canvasId, stroke }
+        }]);
+      };
+
+      cvs.addEventListener('pointerup', finishStroke);
+      cvs.addEventListener('pointercancel', finishStroke);
+
+      wipeBtn.addEventListener('click', async () => {
+        ctx.clearRect(0, 0, cvs.width, cvs.height);
+        await supabase.from('commands').insert([{
+          who: nameInp.value.trim() || '自分',
+          payload: { op: 'canvas_clear', room: roomSel.value, sender_id: myId, canvas_id: canvasId }
+        }]);
+      });
+
+      box.append(head, cvs);
+      wrap.append(meta, box);
+      board.appendChild(wrap);
+      board.scrollTop = board.scrollHeight;
+
+      const entry = { cvs, ctx };
+      canvases.set(canvasId, entry);
+      return entry;
+    }
 
     function renderRow(row) {
+      if (!row) return;
+      if (row.id !== undefined && seenIds.has(row.id)) return;
+      if (row.id !== undefined) seenIds.add(row.id);
+
       const p = row.payload || {};
       const rowRoom = p.room || 'main';
       if (rowRoom !== roomSel.value) return;
+
       if (p.op === 'clear') {
         board.innerHTML = '';
+        canvases.clear();
+        return;
+      }
+
+      const isMe = p.sender_id ? p.sender_id === myId : (row.who === nameInp.value.trim());
+
+      if (p.op === 'canvas') {
+        ensureCanvasCard(p.canvas_id || `c_${row.id}`, p.title || 'お絵かきキャンバス', row.who, isMe);
+        return;
+      }
+      if (p.op === 'draw') {
+        const entry = ensureCanvasCard(p.canvas_id || 'default', 'お絵かきキャンバス', row.who, isMe);
+        drawStroke(entry.ctx, p.stroke);
+        return;
+      }
+      if (p.op === 'canvas_clear') {
+        const entry = canvases.get(p.canvas_id);
+        if (entry) entry.ctx.clearRect(0, 0, entry.cvs.width, entry.cvs.height);
         return;
       }
 
       const wrap = document.createElement('div');
-      const isMe = p.sender_id ? p.sender_id === myId : (row.who === nameInp.value.trim());
       wrap.className = 'msg' + (isMe ? ' me' : '');
 
       const meta = document.createElement('div');
@@ -147,6 +285,7 @@
           const vid = document.createElement('video');
           vid.src = media;
           vid.controls = true;
+          vid.playsInline = true;
           vid.preload = 'metadata';
           bubble.appendChild(vid);
         } else {
@@ -168,13 +307,14 @@
         .from('commands')
         .select('*')
         .order('id', { ascending: true })
-        .limit(100);
-
+        .limit(200);
       if (error) {
         statusEl.textContent = '読込エラー: ' + error.message;
         return;
       }
       board.innerHTML = '';
+      canvases.clear();
+      seenIds.clear();
       (data || []).forEach(renderRow);
       statusEl.textContent = '接続OK';
     }
@@ -182,18 +322,12 @@
     async function uploadFileIfNeeded() {
       const file = fileInp.files && fileInp.files[0];
       if (!file) return { url: '', isVideo: false };
-
       const ext = (file.name.split('.').pop() || 'bin').toLowerCase();
       const path = `${roomSel.value}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
       const { error } = await supabase.storage.from(BUCKET).upload(path, file, { upsert: false });
-      if (error) {
-        throw new Error('アップロード失敗: ' + error.message);
-      }
+      if (error) throw new Error('アップロード失敗: ' + error.message);
       const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
-      return {
-        url: data.publicUrl,
-        isVideo: file.type.startsWith('video/') || isVideoUrl(file.name)
-      };
+      return { url: data.publicUrl, isVideo: file.type.startsWith('video/') || isVideoUrl(file.name) };
     }
 
     form.addEventListener('submit', async (e) => {
@@ -203,24 +337,40 @@
       const hasFile = Boolean(fileInp.files && fileInp.files[0]);
       if (!text && !manualUrl && !hasFile) return;
 
+      const who = nameInp.value.trim() || '自分';
       statusEl.textContent = '送信中...';
-      try {
-        let mediaUrl = manualUrl;
-        let isVideo = isVideoUrl(manualUrl);
 
-        if (hasFile) {
-          const uploaded = await uploadFileIfNeeded();
-          mediaUrl = uploaded.url;
-          isVideo = uploaded.isVideo;
+      try {
+        if (!manualUrl && !hasFile && text === '/clear') {
+          const { error } = await supabase.from('commands').insert([{
+            who, payload: { op: 'clear', room: roomSel.value, sender_id: myId }
+          }]);
+          if (error) throw new Error('送信エラー: ' + error.message);
+          textInp.value = '';
+          statusEl.textContent = '接続OK';
+          return;
+        }
+        if (!manualUrl && !hasFile && /^\/canvas(?:\s+(.*))?$/i.test(text)) {
+          const title = text.replace(/^\/canvas\s*/i, '').trim() || 'お絵かきキャンバス';
+          const { error } = await supabase.from('commands').insert([{
+            who,
+            payload: { op: 'canvas', room: roomSel.value, sender_id: myId, canvas_id: 'cv_' + crypto.randomUUID().slice(0, 8), title }
+          }]);
+          if (error) throw new Error('送信エラー: ' + error.message);
+          textInp.value = '';
+          statusEl.textContent = '接続OK';
+          return;
         }
 
-        const who = nameInp.value.trim() || '自分';
-        const payload = {
-          op: 'say',
-          room: roomSel.value,
-          sender_id: myId,
-          text
-        };
+        let mediaUrl = manualUrl;
+        let isVideo = isVideoUrl(manualUrl);
+        if (hasFile) {
+          const up = await uploadFileIfNeeded();
+          mediaUrl = up.url;
+          isVideo = up.isVideo;
+        }
+
+        const payload = { op: 'say', room: roomSel.value, sender_id: myId, text };
         if (mediaUrl) {
           if (isVideo) payload.video = mediaUrl;
           else payload.image = mediaUrl;
@@ -245,18 +395,14 @@
         document.querySelectorAll('[data-theme]').forEach((b) => b.classList.toggle('active', b === btn));
       });
     });
-
     document.getElementById('copyUrlBtn').addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(location.origin + location.pathname);
-        statusEl.textContent = 'リンクをコピーしたよ';
-      } catch {
-        statusEl.textContent = location.origin + location.pathname;
-      }
+      const url = location.origin + location.pathname;
+      try { await navigator.clipboard.writeText(url); statusEl.textContent = 'リンクコピー済'; }
+      catch { statusEl.textContent = url; }
     });
-
     document.getElementById('clearBtn').addEventListener('click', () => {
       board.innerHTML = '';
+      canvases.clear();
     });
 
     supabase
