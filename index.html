@@ -14,7 +14,7 @@
     .btn{border:1px solid #c7c3b8;border-radius:10px;padding:6px 10px;font-weight:700;font-size:12px;cursor:pointer;line-height:1;background:#efeee9;color:#111}
     .btn.active{outline:2px solid #2563eb;background:#dbeafe}
     .btn.danger{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
-    .btn.mini{padding:3px 7px;font-size:11px;border-radius:7px;opacity:.85}
+    .btn.mini{padding:3px 7px;font-size:11px;border-radius:7px;opacity:.88}
     main{flex:1;min-height:0;padding:8px;display:flex;flex-direction:column}
     .card{flex:1;min-height:0;background:#fff;border-radius:14px;padding:8px;display:flex;flex-direction:column;overflow:hidden;gap:8px}
     .board{flex:1;min-height:0;overflow:auto;background:#7c96b4;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
@@ -25,9 +25,6 @@
     .b{display:inline-block;padding:10px 14px;border-radius:16px;background:#ffffff;color:#111;word-break:break-word;white-space:pre-wrap;box-shadow:0 1px 2px rgba(0,0,0,.12)}
     .msg.me .b{background:#a6e37d;color:#111}
     .b img,.b video{display:block;max-width:min(360px,70vw);max-height:360px;border-radius:10px;margin-top:6px;object-fit:contain;background:#000}
-    .canvas-box{background:#fff;border-radius:12px;padding:8px;border:1px solid #c7c3b8;display:flex;flex-direction:column;gap:6px;max-width:min(460px,82vw)}
-    .canvas-head{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;color:#222}
-    .canvas-box canvas{width:100%;height:220px;background:#fff;border:1px solid #d4d4d8;border-radius:8px;touch-action:none;cursor:crosshair}
     .composer{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
     .composer input[type="text"]{flex:1;min-width:180px;border:1px solid #c7c3b8;border-radius:10px;padding:9px 12px;font-size:14px}
     .send{background:#16a34a;color:#fff;border-color:#15803d}
@@ -51,8 +48,8 @@
     <header>
       <div class="hleft">
         <strong>Chromeノート</strong>
-        <input id="nameInp" class="inp" style="width:96px" placeholder="名前" />
-        <select id="roomSel" class="sel">
+        <input id="nameInp" class="inp" style="width:96px" aria-label="名前" />
+        <select id="roomSel" class="sel" aria-label="ルーム">
           <option value="main">メイン</option>
           <option value="sub">サブ</option>
           <option value="secret">秘密</option>
@@ -73,8 +70,8 @@
       <div class="card">
         <div id="board" class="board"></div>
         <form id="form" class="composer">
-          <input id="textInp" type="text" placeholder="メッセージ、または /canvas /clear" />
-          <input id="mediaUrlInp" class="inp" style="width:180px" placeholder="画像/動画URL（任意）" />
+          <input id="textInp" type="text" aria-label="メッセージ" />
+          <input id="mediaUrlInp" class="inp" style="width:180px" aria-label="メディアURL" />
           <label class="btn" style="cursor:pointer">
             動画/画像選択
             <input id="fileInp" type="file" accept="image/*,video/*" hidden />
@@ -108,16 +105,17 @@
     nameInp.value = localStorage.getItem('cn_name') || '自分';
     roomSel.value = localStorage.getItem('cn_room') || 'main';
 
-    const canvases = new Map();
     const msgElements = new Map();
     const deletedTargets = new Set();
     const seenIds = new Set();
+    let maxRowId = 0;
     let lastClearId = 0;
+    let loading = false;
 
     nameInp.addEventListener('change', () => localStorage.setItem('cn_name', nameInp.value.trim() || '自分'));
     roomSel.addEventListener('change', () => {
       localStorage.setItem('cn_room', roomSel.value);
-      loadInitial();
+      loadInitial(true);
     });
     fileInp.addEventListener('change', () => {
       const f = fileInp.files && fileInp.files[0];
@@ -129,167 +127,28 @@
 
     function removeMessageByKey(key) {
       if (!key) return;
-      deletedTargets.add(String(key));
-      const el = msgElements.get(String(key));
+      const k = String(key);
+      deletedTargets.add(k);
+      const el = msgElements.get(k);
       if (el) {
         el.remove();
-        msgElements.delete(String(key));
-      }
-      if (canvases.has(String(key))) {
-        canvases.delete(String(key));
+        msgElements.delete(k);
       }
     }
 
-    async function unsendMessage(targetKey, canvasId = '') {
+    async function unsendMessage(targetKey) {
       const who = nameInp.value.trim() || '自分';
       removeMessageByKey(targetKey);
-      if (canvasId) removeMessageByKey(canvasId);
-
       const { error } = await supabase.from('commands').insert([{
         who,
-        payload: {
-          op: 'delete',
-          room: roomSel.value,
-          sender_id: myId,
-          target_key: String(targetKey),
-          canvas_id: canvasId || ''
-        }
+        payload: { op: 'delete', room: roomSel.value, sender_id: myId, target_key: String(targetKey) }
       }]);
-      if (error) {
-        statusEl.textContent = '取り消しエラー: ' + error.message;
-      } else {
-        statusEl.textContent = '取り消したよ';
-      }
+      statusEl.textContent = error ? ('取り消しエラー: ' + error.message) : '取り消したよ';
     }
 
-    function drawStroke(ctx, s) {
-      if (!s || !Array.isArray(s.points) || s.points.length < 2) return;
-      ctx.save();
-      ctx.strokeStyle = s.color || '#111111';
-      ctx.lineWidth = s.width || 3;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      ctx.moveTo(s.points[0].x, s.points[0].y);
-      for (let i = 1; i < s.points.length; i++) ctx.lineTo(s.points[i].x, s.points[i].y);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    function ensureCanvasCard(canvasId, title, who, isMe, rowKey) {
-      if (deletedTargets.has(String(rowKey)) || deletedTargets.has(String(canvasId))) return null;
-      if (canvases.has(canvasId)) return canvases.get(canvasId);
-
-      const wrap = document.createElement('div');
-      wrap.className = 'msg' + (isMe ? ' me' : '');
-
-      const metaRow = document.createElement('div');
-      metaRow.className = 'meta-row';
-
-      const meta = document.createElement('div');
-      meta.className = 'meta';
-      meta.textContent = `${who || 'ゲスト'} ・ キャンバス`;
-
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'btn mini';
-      delBtn.textContent = '取り消し';
-      delBtn.addEventListener('click', () => unsendMessage(rowKey, canvasId));
-
-      metaRow.append(meta, delBtn);
-
-      const box = document.createElement('div');
-      box.className = 'canvas-box';
-
-      const head = document.createElement('div');
-      head.className = 'canvas-head';
-      const label = document.createElement('strong');
-      label.textContent = title || 'お絵かきキャンバス';
-
-      const tools = document.createElement('div');
-      tools.style.display = 'flex';
-      tools.style.gap = '4px';
-
-      const colorInp = document.createElement('input');
-      colorInp.type = 'color';
-      colorInp.value = '#111111';
-
-      const wipeBtn = document.createElement('button');
-      wipeBtn.type = 'button';
-      wipeBtn.className = 'btn';
-      wipeBtn.textContent = '消去';
-
-      tools.append(colorInp, wipeBtn);
-      head.append(label, tools);
-
-      const cvs = document.createElement('canvas');
-      cvs.width = 440;
-      cvs.height = 220;
-      const ctx = cvs.getContext('2d');
-
-      let drawing = false;
-      let currentPoints = [];
-
-      const getPos = (e) => {
-        const r = cvs.getBoundingClientRect();
-        return {
-          x: ((e.clientX - r.left) / r.width) * cvs.width,
-          y: ((e.clientY - r.top) / r.height) * cvs.height
-        };
-      };
-
-      cvs.addEventListener('pointerdown', (e) => {
-        drawing = true;
-        cvs.setPointerCapture(e.pointerId);
-        currentPoints = [getPos(e)];
-      });
-
-      cvs.addEventListener('pointermove', (e) => {
-        if (!drawing) return;
-        const pt = getPos(e);
-        const prev = currentPoints[currentPoints.length - 1];
-        currentPoints.push(pt);
-        drawStroke(ctx, { points: [prev, pt], color: colorInp.value, width: 3 });
-      });
-
-      const finishStroke = async () => {
-        if (!drawing) return;
-        drawing = false;
-        if (currentPoints.length < 2) return;
-        const stroke = { points: currentPoints, color: colorInp.value, width: 3 };
-        currentPoints = [];
-        await supabase.from('commands').insert([{
-          who: nameInp.value.trim() || '自分',
-          payload: { op: 'draw', room: roomSel.value, sender_id: myId, canvas_id: canvasId, stroke }
-        }]);
-      };
-
-      cvs.addEventListener('pointerup', finishStroke);
-      cvs.addEventListener('pointercancel', finishStroke);
-
-      wipeBtn.addEventListener('click', async () => {
-        ctx.clearRect(0, 0, cvs.width, cvs.height);
-        await supabase.from('commands').insert([{
-          who: nameInp.value.trim() || '自分',
-          payload: { op: 'canvas_clear', room: roomSel.value, sender_id: myId, canvas_id: canvasId }
-        }]);
-      });
-
-      box.append(head, cvs);
-      wrap.append(metaRow, box);
-      board.appendChild(wrap);
-      board.scrollTop = board.scrollHeight;
-
-      if (rowKey) msgElements.set(String(rowKey), wrap);
-      msgElements.set(String(canvasId), wrap);
-
-      const entry = { cvs, ctx };
-      canvases.set(canvasId, entry);
-      return entry;
-    }
-
-    function renderRow(row, isHistoryPass = false) {
+    function applyRow(row, isHistory = false) {
       if (!row) return;
+      if (typeof row.id === 'number') maxRowId = Math.max(maxRowId, row.id);
       if (row.id !== undefined && seenIds.has(row.id)) return;
       if (row.id !== undefined) seenIds.add(row.id);
 
@@ -301,69 +160,43 @@
 
       if (p.op === 'clear') {
         board.innerHTML = '';
-        canvases.clear();
         msgElements.clear();
         deletedTargets.clear();
         if (typeof row.id === 'number') lastClearId = Math.max(lastClearId, row.id);
         return;
       }
-
-      if (isHistoryPass && typeof row.id === 'number' && row.id <= lastClearId) {
-        return;
-      }
+      if (isHistory && typeof row.id === 'number' && row.id <= lastClearId) return;
 
       if (p.op === 'delete') {
         removeMessageByKey(p.target_key);
-        if (p.canvas_id) removeMessageByKey(p.canvas_id);
         return;
       }
-
       if (rowKey && deletedTargets.has(String(rowKey))) return;
 
       const isMe = p.sender_id ? p.sender_id === myId : (row.who === nameInp.value.trim());
-
-      if (p.op === 'canvas') {
-        ensureCanvasCard(p.canvas_id || `c_${row.id}`, p.title || 'お絵かきキャンバス', row.who, isMe, rowKey);
-        return;
-      }
-      if (p.op === 'draw') {
-        const entry = ensureCanvasCard(p.canvas_id || 'default', 'お絵かきキャンバス', row.who, isMe, rowKey);
-        if (entry) drawStroke(entry.ctx, p.stroke);
-        return;
-      }
-      if (p.op === 'canvas_clear') {
-        const entry = canvases.get(p.canvas_id);
-        if (entry) entry.ctx.clearRect(0, 0, entry.cvs.width, entry.cvs.height);
-        return;
-      }
 
       const wrap = document.createElement('div');
       wrap.className = 'msg' + (isMe ? ' me' : '');
 
       const metaRow = document.createElement('div');
       metaRow.className = 'meta-row';
-
       const meta = document.createElement('div');
       meta.className = 'meta';
       meta.textContent = row.who || 'ゲスト';
-
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'btn mini';
       delBtn.textContent = '取り消し';
       delBtn.addEventListener('click', () => unsendMessage(rowKey));
-
       metaRow.append(meta, delBtn);
 
       const bubble = document.createElement('div');
       bubble.className = 'b';
-
       if (p.text) {
         const t = document.createElement('div');
         t.textContent = p.text;
         bubble.appendChild(t);
       }
-
       const media = p.video || p.image || p.image_url || p.url || '';
       if (isHttpUrl(media)) {
         if (p.video || isVideoUrl(media)) {
@@ -388,39 +221,57 @@
       if (rowKey) msgElements.set(String(rowKey), wrap);
     }
 
-    async function loadInitial() {
+    async function loadInitial(reset = true) {
+      if (loading) return;
+      loading = true;
+      try {
+        const { data, error } = await supabase
+          .from('commands')
+          .select('*')
+          .order('id', { ascending: true })
+          .limit(300);
+        if (error) {
+          statusEl.textContent = '読込エラー: ' + error.message;
+          return;
+        }
+        if (reset) {
+          board.innerHTML = '';
+          msgElements.clear();
+          deletedTargets.clear();
+          seenIds.clear();
+          lastClearId = 0;
+        }
+        const rows = data || [];
+        for (const r of rows) {
+          const p = r.payload || {};
+          if ((p.room || 'main') === roomSel.value && p.op === 'clear' && typeof r.id === 'number') {
+            lastClearId = Math.max(lastClearId, r.id);
+          }
+        }
+        for (const r of rows) {
+          const p = r.payload || {};
+          if ((p.room || 'main') === roomSel.value && p.op === 'delete' && typeof r.id === 'number' && r.id > lastClearId) {
+            if (p.target_key) deletedTargets.add(String(p.target_key));
+          }
+        }
+        rows.forEach((r) => applyRow(r, true));
+        statusEl.textContent = '接続OK';
+      } finally {
+        loading = false;
+      }
+    }
+
+    async function pollDelta() {
+      if (loading || maxRowId <= 0) return;
       const { data, error } = await supabase
         .from('commands')
         .select('*')
+        .gt('id', maxRowId)
         .order('id', { ascending: true })
-        .limit(300);
-      if (error) {
-        statusEl.textContent = '読込エラー: ' + error.message;
-        return;
+        .limit(100);
+      if (!error && Array.isArray(data) && data.length > 0) {
+        data.forEach((r) => applyRow(r, false));
       }
-      board.innerHTML = '';
-      canvases.clear();
-      msgElements.clear();
-      deletedTargets.clear();
-      seenIds.clear();
-      lastClearId = 0;
-
-      const rows = data || [];
-      for (const r of rows) {
-        const p = r.payload || {};
-        if ((p.room || 'main') === roomSel.value && p.op === 'clear' && typeof r.id === 'number') {
-          lastClearId = Math.max(lastClearId, r.id);
-        }
-      }
-      for (const r of rows) {
-        const p = r.payload || {};
-        if ((p.room || 'main') === roomSel.value && p.op === 'delete' && typeof r.id === 'number' && r.id > lastClearId) {
-          if (p.target_key) deletedTargets.add(String(p.target_key));
-          if (p.canvas_id) deletedTargets.add(String(p.canvas_id));
-        }
-      }
-      rows.forEach((r) => renderRow(r, true));
-      statusEl.textContent = '接続OK';
     }
 
     async function uploadFileIfNeeded() {
@@ -444,7 +295,6 @@
         statusEl.textContent = '全消しエラー: ' + error.message;
       } else {
         board.innerHTML = '';
-        canvases.clear();
         msgElements.clear();
         deletedTargets.clear();
         statusEl.textContent = '全消ししたよ';
@@ -460,26 +310,12 @@
 
       const who = nameInp.value.trim() || '自分';
       statusEl.textContent = '送信中...';
-
       try {
         if (!manualUrl && !hasFile && text === '/clear') {
           await sendClearAll();
           textInp.value = '';
           return;
         }
-        if (!manualUrl && !hasFile && /^\/canvas(?:\s+(.*))?$/i.test(text)) {
-          const title = text.replace(/^\/canvas\s*/i, '').trim() || 'お絵かきキャンバス';
-          const msgId = 'msg_' + crypto.randomUUID().slice(0, 8);
-          const { error } = await supabase.from('commands').insert([{
-            who,
-            payload: { op: 'canvas', room: roomSel.value, sender_id: myId, msg_id: msgId, canvas_id: 'cv_' + crypto.randomUUID().slice(0, 8), title }
-          }]);
-          if (error) throw new Error('送信エラー: ' + error.message);
-          textInp.value = '';
-          statusEl.textContent = '接続OK';
-          return;
-        }
-
         let mediaUrl = manualUrl;
         let isVideo = isVideoUrl(manualUrl);
         if (hasFile) {
@@ -515,13 +351,12 @@
       });
     });
     document.getElementById('copyUrlBtn').addEventListener('click', async () => {
-      const url = location.origin + location.pathname + location.search;
+      const url = location.origin + location.pathname;
       try { await navigator.clipboard.writeText(url); statusEl.textContent = 'リンクコピー済'; }
       catch { statusEl.textContent = url; }
     });
     document.getElementById('clearBtn').addEventListener('click', () => {
       board.innerHTML = '';
-      canvases.clear();
       msgElements.clear();
     });
     document.getElementById('wipeAllBtn').addEventListener('click', async () => {
@@ -532,13 +367,14 @@
     supabase
       .channel('commands-live')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'commands' }, (payload) => {
-        renderRow(payload.new, false);
+        applyRow(payload.new, false);
       })
       .subscribe((st) => {
         statusEl.textContent = 'Realtime: ' + st;
       });
 
-    loadInitial();
+    setInterval(pollDelta, 3000);
+    loadInitial(true);
   </script>
 </body>
 </html>
