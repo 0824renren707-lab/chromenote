@@ -10,17 +10,21 @@
     .app{display:flex;flex-direction:column;height:100dvh;max-width:1040px;margin:0 auto;overflow:hidden}
     header{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#f5f4ef;border-bottom:1px solid #dbd8cf;gap:8px;flex-wrap:wrap}
     .hleft,.right{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .inp,.sel{border:1px solid #c7c3b8;border-radius:8px;padding:6px 8px;font-size:12px;background:#fff;color:#111}
     .btn{border:1px solid #c7c3b8;border-radius:10px;padding:6px 10px;font-weight:700;font-size:12px;cursor:pointer;line-height:1;background:#efeee9;color:#111}
     .btn.active{outline:2px solid #2563eb;background:#dbeafe}
     main{flex:1;min-height:0;padding:8px;display:flex;flex-direction:column}
-    .card{flex:1;min-height:0;background:#fff;border-radius:14px;padding:8px;display:flex;flex-direction:column;overflow:hidden}
+    .card{flex:1;min-height:0;background:#fff;border-radius:14px;padding:8px;display:flex;flex-direction:column;overflow:hidden;gap:8px}
     .board{flex:1;min-height:0;overflow:auto;background:#7c96b4;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
     .msg{max-width:82%;align-self:flex-start;display:flex;flex-direction:column;gap:2px}
     .msg.me{align-self:flex-end;align-items:flex-end}
     .meta{font-size:11px;color:#eef3f8;padding:0 4px}
     .b{display:inline-block;padding:10px 14px;border-radius:16px;background:#ffffff;color:#111;word-break:break-word;white-space:pre-wrap;box-shadow:0 1px 2px rgba(0,0,0,.12)}
     .msg.me .b{background:#a6e37d;color:#111}
-    .b img{display:block;max-width:min(360px,70vw);max-height:360px;border-radius:10px;margin-top:6px;object-fit:contain}
+    .b img,.b video{display:block;max-width:min(360px,70vw);max-height:360px;border-radius:10px;margin-top:6px;object-fit:contain;background:#000}
+    .composer{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+    .composer input[type="text"]{flex:1;min-width:180px;border:1px solid #c7c3b8;border-radius:10px;padding:9px 12px;font-size:14px}
+    .send{background:#16a34a;color:#fff;border-color:#15803d}
     .status{font-size:12px;color:#444;padding:2px 4px}
 
     body.theme-retro .board{background:#0b192c;color:#7ef9a9}
@@ -41,12 +45,19 @@
     <header>
       <div class="hleft">
         <strong>Chromeノート</strong>
+        <input id="nameInp" class="inp" style="width:96px" placeholder="名前" />
+        <select id="roomSel" class="sel">
+          <option value="main">メイン</option>
+          <option value="sub">サブ</option>
+          <option value="secret">秘密</option>
+        </select>
         <button class="btn active" data-theme="">標準</button>
         <button class="btn" data-theme="theme-retro">レトロ</button>
         <button class="btn" data-theme="theme-neon">ネオン</button>
         <button class="btn" data-theme="theme-paper">ペーパー</button>
       </div>
       <div class="right">
+        <button id="copyUrlBtn" class="btn">リンクコピー</button>
         <button id="clearBtn" class="btn">表示クリア</button>
         <span id="status" class="status">接続中...</span>
       </div>
@@ -54,6 +65,16 @@
     <main>
       <div class="card">
         <div id="board" class="board"></div>
+        <form id="form" class="composer">
+          <input id="textInp" type="text" placeholder="メッセージを入力..." />
+          <input id="mediaUrlInp" class="inp" style="width:190px" placeholder="画像/動画URL（任意）" />
+          <label class="btn" style="cursor:pointer">
+            ファイル選択
+            <input id="fileInp" type="file" accept="image/*,video/*" hidden />
+          </label>
+          <span id="fileName" class="status"></span>
+          <button type="submit" class="btn send">送信</button>
+        </form>
       </div>
     </main>
   </div>
@@ -62,53 +83,79 @@
 
     const SUPABASE_URL = 'https://akhkfrsxjnjhquvssylb.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_n3PZW3oH6eGwu5vVRiGk8g_cgxnF7Al';
+    const BUCKET = 'chromenote-media';
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
     const board = document.getElementById('board');
     const statusEl = document.getElementById('status');
-    const clearBtn = document.getElementById('clearBtn');
+    const nameInp = document.getElementById('nameInp');
+    const roomSel = document.getElementById('roomSel');
+    const textInp = document.getElementById('textInp');
+    const mediaUrlInp = document.getElementById('mediaUrlInp');
+    const fileInp = document.getElementById('fileInp');
+    const fileNameEl = document.getElementById('fileName');
+    const form = document.getElementById('form');
 
-    const isSafeImageUrl = (u) =>
-      typeof u === 'string' &&
-      (/^https?:\/\//i.test(u.trim()) || /^data:image\/(png|jpeg|jpg|gif|webp);base64,/i.test(u.trim()));
+    const myId = localStorage.getItem('cn_client_id') || crypto.randomUUID();
+    localStorage.setItem('cn_client_id', myId);
+    nameInp.value = localStorage.getItem('cn_name') || '自分';
+    roomSel.value = localStorage.getItem('cn_room') || 'main';
+
+    nameInp.addEventListener('change', () => localStorage.setItem('cn_name', nameInp.value.trim() || '自分'));
+    roomSel.addEventListener('change', () => {
+      localStorage.setItem('cn_room', roomSel.value);
+      loadInitial();
+    });
+
+    fileInp.addEventListener('change', () => {
+      const f = fileInp.files && fileInp.files[0];
+      fileNameEl.textContent = f ? f.name : '';
+    });
+
+    const isHttpUrl = (u) => typeof u === 'string' && /^https?:\/\//i.test(u.trim());
+    const isVideoUrl = (u) => /\.(mp4|webm|mov|ogg)(\?.*)?$/i.test(u.trim());
 
     function renderRow(row) {
       const p = row.payload || {};
+      const rowRoom = p.room || 'main';
+      if (rowRoom !== roomSel.value) return;
       if (p.op === 'clear') {
         board.innerHTML = '';
         return;
       }
 
       const wrap = document.createElement('div');
-      const who = row.who || '自分';
-      wrap.className = 'msg' + (who === '自分' ? ' me' : '');
+      const isMe = p.sender_id ? p.sender_id === myId : (row.who === nameInp.value.trim());
+      wrap.className = 'msg' + (isMe ? ' me' : '');
 
       const meta = document.createElement('div');
       meta.className = 'meta';
-      meta.textContent = who;
+      meta.textContent = row.who || 'ゲスト';
 
       const bubble = document.createElement('div');
       bubble.className = 'b';
 
-      const imgSrc = p.image || p.image_url || p.url || (isSafeImageUrl(p.text) ? p.text : '');
-      const text = p.text && !isSafeImageUrl(p.text) ? p.text : '';
-
-      if (text) {
+      if (p.text) {
         const t = document.createElement('div');
-        t.textContent = text;
-        bubble.appendChild(t);
-      } else if (!imgSrc && Object.keys(p).length > 0 && p.op !== 'say') {
-        const t = document.createElement('div');
-        t.textContent = `[${p.op}]`;
+        t.textContent = p.text;
         bubble.appendChild(t);
       }
 
-      if (isSafeImageUrl(imgSrc)) {
-        const img = document.createElement('img');
-        img.src = imgSrc;
-        img.alt = '画像';
-        img.loading = 'lazy';
-        bubble.appendChild(img);
+      const media = p.video || p.image || p.image_url || p.url || '';
+      if (isHttpUrl(media)) {
+        if (p.video || isVideoUrl(media)) {
+          const vid = document.createElement('video');
+          vid.src = media;
+          vid.controls = true;
+          vid.preload = 'metadata';
+          bubble.appendChild(vid);
+        } else {
+          const img = document.createElement('img');
+          img.src = media;
+          img.alt = '画像';
+          img.loading = 'lazy';
+          bubble.appendChild(img);
+        }
       }
 
       wrap.append(meta, bubble);
@@ -132,6 +179,66 @@
       statusEl.textContent = '接続OK';
     }
 
+    async function uploadFileIfNeeded() {
+      const file = fileInp.files && fileInp.files[0];
+      if (!file) return { url: '', isVideo: false };
+
+      const ext = (file.name.split('.').pop() || 'bin').toLowerCase();
+      const path = `${roomSel.value}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+      const { error } = await supabase.storage.from(BUCKET).upload(path, file, { upsert: false });
+      if (error) {
+        throw new Error('アップロード失敗: ' + error.message);
+      }
+      const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
+      return {
+        url: data.publicUrl,
+        isVideo: file.type.startsWith('video/') || isVideoUrl(file.name)
+      };
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = textInp.value.trim();
+      const manualUrl = mediaUrlInp.value.trim();
+      const hasFile = Boolean(fileInp.files && fileInp.files[0]);
+      if (!text && !manualUrl && !hasFile) return;
+
+      statusEl.textContent = '送信中...';
+      try {
+        let mediaUrl = manualUrl;
+        let isVideo = isVideoUrl(manualUrl);
+
+        if (hasFile) {
+          const uploaded = await uploadFileIfNeeded();
+          mediaUrl = uploaded.url;
+          isVideo = uploaded.isVideo;
+        }
+
+        const who = nameInp.value.trim() || '自分';
+        const payload = {
+          op: 'say',
+          room: roomSel.value,
+          sender_id: myId,
+          text
+        };
+        if (mediaUrl) {
+          if (isVideo) payload.video = mediaUrl;
+          else payload.image = mediaUrl;
+        }
+
+        const { error } = await supabase.from('commands').insert([{ who, payload }]);
+        if (error) throw new Error('送信エラー: ' + error.message);
+
+        textInp.value = '';
+        mediaUrlInp.value = '';
+        fileInp.value = '';
+        fileNameEl.textContent = '';
+        statusEl.textContent = '接続OK';
+      } catch (err) {
+        statusEl.textContent = err.message;
+      }
+    });
+
     document.querySelectorAll('[data-theme]').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.body.className = btn.dataset.theme;
@@ -139,7 +246,16 @@
       });
     });
 
-    clearBtn.addEventListener('click', () => {
+    document.getElementById('copyUrlBtn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(location.origin + location.pathname);
+        statusEl.textContent = 'リンクをコピーしたよ';
+      } catch {
+        statusEl.textContent = location.origin + location.pathname;
+      }
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
       board.innerHTML = '';
     });
 
