@@ -111,7 +111,7 @@
       <div class="card">
         <div id="board" class="board"></div>
         <form id="form" class="composer">
-          <input id="textInp" type="text" placeholder="なんでも入力（例: キャンバス出して / レトロにして / サブに行って）" aria-label="メッセージ" />
+          <input id="textInp" type="text" placeholder="メッセージを入力" aria-label="メッセージ" />
           <input id="mediaUrlInp" class="inp" style="width:180px" aria-label="メディアURL" />
           <label class="btn" style="cursor:pointer">
             動画/画像選択
@@ -137,7 +137,7 @@
       <button id="rtClear" class="btn danger" type="button">全員消去</button>
       <button id="rtSendImg" class="btn send" type="button">チャットに送信</button>
       <button id="rtClose" class="btn" type="button">閉じる</button>
-      <span id="rtStatus" class="status">待機中</span>
+      <span id="rtStatus" class="status">Ubuntu連携待機中</span>
     </div>
     <div class="canvas-stage">
       <canvas id="rtCanvas" width="1200" height="800"></canvas>
@@ -307,70 +307,8 @@
         if (el) { el.remove(); msgElements.delete(k); }
       }
 
-      // なんでも解釈する万能ルーター（指定なし・自由文対応）
-      function parseAnyAction(text) {
-        const raw = String(text || '').trim();
-        const t = raw.toLowerCase();
-        if (!t) return null;
-
-        // 名前変更
-        const nameMatch = raw.match(/(?:名前|ニックネーム)(?:を|は)?\s*(.+?)(?:に(?:して|変え|変更)|$)/);
-        if (nameMatch && nameMatch[1]) return { type: 'set_name', value: nameMatch[1].trim() };
-
-        // ルーム切替
-        if (/秘密|secret/.test(t) && /(行|移|変|切|ルーム|部屋|開)/.test(t)) return { type: 'set_room', value: 'secret' };
-        if (/サブ|sub/.test(t) && /(行|移|変|切|ルーム|部屋|開)/.test(t)) return { type: 'set_room', value: 'sub' };
-        if (/メイン|main/.test(t) && /(行|移|変|切|ルーム|部屋|開)/.test(t)) return { type: 'set_room', value: 'main' };
-
-        // テーマ切替
-        if (/レトロ|retro|暗|ダーク/.test(t) && /(に|へ|変|切|テーマ|モード|し)/.test(t)) return { type: 'set_theme', value: 'theme-retro' };
-        if (/ネオン|neon|サイバー/.test(t) && /(に|へ|変|切|テーマ|モード|し)/.test(t)) return { type: 'set_theme', value: 'theme-neon' };
-        if (/ペーパー|paper|紙|温/.test(t) && /(に|へ|変|切|テーマ|モード|し)/.test(t)) return { type: 'set_theme', value: 'theme-paper' };
-        if (/(標準|普通|デフォルト|reset|戻)/.test(t) && /テーマ|色|見た目/.test(t)) return { type: 'set_theme', value: '' };
-
-        // キャンバス操作
-        if (/キャンバス.*(送|投稿|貼|シェア)/.test(t)) return { type: 'canvas_send' };
-        if (/キャンバス.*(閉|しま|終わ|かくし)/.test(t)) return { type: 'canvas_close' };
-        if (/キャンバス.*(消|クリア|白紙|リセット)/.test(t) || /(絵|描いたやつ).*(全部|ぜんぶ)?消/.test(t)) return { type: 'canvas_clear' };
-        if (/消しゴム/.test(t)) return { type: 'canvas_eraser', value: !/オフ|off|戻|ペン/.test(t) };
-        if (/赤/.test(t) && /(ペン|色|線|変|し)/.test(t)) return { type: 'canvas_color', value: '#ef4444' };
-        if (/青/.test(t) && /(ペン|色|線|変|し)/.test(t)) return { type: 'canvas_color', value: '#2563eb' };
-        if (/緑/.test(t) && /(ペン|色|線|変|し)/.test(t)) return { type: 'canvas_color', value: '#16a34a' };
-        if (/黒/.test(t) && /(ペン|色|線|変|し)/.test(t)) return { type: 'canvas_color', value: '#111111' };
-        if (/(太|ふと)/.test(t) && /(ペン|線|サイズ|変|し)/.test(t)) return { type: 'canvas_size', value: '12' };
-        if (/(細|ほそ)/.test(t) && /(ペン|線|サイズ|変|し)/.test(t)) return { type: 'canvas_size', value: '2' };
-        if (t === '/canvas' || /キャンバス.*(出|開|追加|起動|よこ|みせ|つく)/.test(t) || /(お絵描き|らくがき|描きた|かきた).*(したい|開|出|しよう)?/.test(t)) {
-          return { type: 'canvas_open' };
-        }
-
-        // チャット・共有操作
-        if (t === '/clear' || /(チャット|ログ|履歴|全部|ぜんぶ).*(全消し|消|リセット)/.test(t)) return { type: 'chat_clear' };
-        if (/一番下|下まで|スクロール/.test(t)) return { type: 'scroll_bottom' };
-        if (/line/.test(t) && /(送|共有|開)/.test(t)) return { type: 'share_line' };
-        if (/(url|リンク).*(コピー|複写)/.test(t)) return { type: 'copy_url' };
-
-        return null;
-      }
-
-      async function executeAction(act, rawText = '', who = 'Ubuntu') {
-        if (!act) return false;
-        switch (act.type) {
-          case 'canvas_open': setCanvasOpen(true); rtStatus.textContent = `${who}: 起動 (${rawText})`; return true;
-          case 'canvas_close': setCanvasOpen(false); rtStatus.textContent = `${who}: 終了 (${rawText})`; return true;
-          case 'canvas_clear': clearCanvasLocal(); rtStatus.textContent = `${who}: 消去 (${rawText})`; return true;
-          case 'canvas_eraser': setEraser(act.value); setCanvasOpen(true); rtStatus.textContent = `消しゴム: ${eraserOn ? 'ON' : 'OFF'}`; return true;
-          case 'canvas_color': rtColor.value = act.value; setEraser(false); setCanvasOpen(true); rtStatus.textContent = `色変更: ${act.value}`; return true;
-          case 'canvas_size': rtSize.value = act.value; setCanvasOpen(true); rtStatus.textContent = `太さ変更`; return true;
-          case 'canvas_send': await uploadAndSendCanvas(); return true;
-          case 'chat_clear': board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); statusEl.textContent = `${who}: 全消し`; return true;
-          case 'scroll_bottom': board.scrollTop = board.scrollHeight; return true;
-          case 'set_name': nameInp.value = act.value; localStorage.setItem('cn_name', act.value); statusEl.textContent = `名前変更: ${act.value}`; return true;
-          case 'set_room': roomSel.value = act.value; localStorage.setItem('cn_room', act.value); await loadInitial(); return true;
-          case 'set_theme': applyTheme(act.value); statusEl.textContent = `テーマ変更`; return true;
-          case 'share_line': document.getElementById('lineShareBtn').click(); return true;
-          case 'copy_url': document.getElementById('copyUrlBtn').click(); return true;
-          default: return false;
-        }
+      function isUbuntuOnlySource(row, payload) {
+        return row?.who === 'ubuntu' || payload?.sender_id === 'ubuntu-cli';
       }
 
       async function applyRow(row, isHistory = false) {
@@ -382,13 +320,25 @@
         const p = row.payload || {};
         if ((p.room || 'main') !== roomSel.value) return;
 
-        // 過去ログ以外なら、op指定なし / auto / say でも自然文アクションをまず試す
-        if (!isHistory && (!p.op || p.op === 'auto' || p.op === 'say') && p.text && !p.image && !p.video) {
-          const act = parseAnyAction(p.text);
-          if (act) {
-            await executeAction(act, p.text, row.who || 'Ubuntu');
-            return;
+        // Ubuntu からの専用操作（トーク画面には絶対出さない）
+        if (p.op === 'ubuntu_only') {
+          if (isHistory || !isUbuntuOnlySource(row, p)) return;
+          if (p.action === 'canvas_open') {
+            setCanvasOpen(true);
+            rtStatus.textContent = 'Ubuntu: キャンバス起動';
+          } else if (p.action === 'canvas_close') {
+            setCanvasOpen(false);
+            rtStatus.textContent = 'Ubuntu: キャンバス終了';
+          } else if (p.action === 'canvas_clear') {
+            clearCanvasLocal();
+            rtStatus.textContent = 'Ubuntu: キャンバス消去';
+          } else if (p.action === 'theme' && typeof p.value === 'string') {
+            applyTheme(p.value);
+            rtStatus.textContent = `Ubuntu: テーマ変更 (${p.value || '標準'})`;
+          } else if (p.action === 'toast' && p.text) {
+            rtStatus.textContent = `Ubuntu: ${p.text}`;
           }
+          return;
         }
 
         if (typeof p.op === 'string' && p.op.startsWith('canvas_')) {
@@ -477,15 +427,6 @@
         const manualUrl = mediaUrlInp.value.trim();
         const file = fileInp.files && fileInp.files[0];
         if (!text && !manualUrl && !file) return;
-
-        if (!manualUrl && !file) {
-          const act = parseAnyAction(text);
-          if (act && act.type !== 'canvas_open') {
-            textInp.value = '';
-            await executeAction(act, text, nameInp.value.trim() || '自分');
-            return;
-          }
-        }
 
         statusEl.textContent = '送信中...';
         try {
