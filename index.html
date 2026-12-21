@@ -33,9 +33,16 @@
     .btn{border:1px solid #c7c3b8;border-radius:10px;padding:6px 10px;font-weight:700;font-size:12px;cursor:pointer;line-height:1;background:#efeee9;color:#111}
     .btn.active{outline:2px solid #2563eb;background:#dbeafe}
     .btn.danger{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
+    .btn.live{background:#dc2626;color:#fff;border-color:#b91c1c}
     .btn.mini{padding:3px 7px;font-size:11px;border-radius:7px;opacity:.88}
     main{flex:1;min-height:0;padding:8px;display:flex;flex-direction:column}
     .card{flex:1;min-height:0;background:#fff;border-radius:14px;padding:8px;display:flex;flex-direction:column;overflow:hidden;gap:8px}
+
+    .stream-bar{display:none;align-items:center;justify-content:space-between;gap:8px;background:#0f172a;color:#f8fafc;padding:8px 12px;border-radius:12px;flex-wrap:wrap}
+    .stream-bar.active{display:flex}
+    .stream-stage{display:flex;align-items:center;gap:10px;width:100%;justify-content:space-between;flex-wrap:wrap}
+    .stream-stage img,.stream-stage video{max-height:190px;max-width:100%;border-radius:8px;background:#000;object-fit:contain}
+
     .board{flex:1;min-height:0;overflow:auto;background:#7c96b4;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
     .board.glitch-demo{animation:glitchJitter .18s infinite;filter:contrast(1.4) hue-rotate(25deg)}
     @keyframes glitchJitter{
@@ -111,6 +118,9 @@
       </div>
       <div class="right" id="headerRight">
         <div id="dynamicBtns" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+        <button id="snapBtn" class="btn" type="button">スクショ</button>
+        <button id="recBtn" class="btn" type="button">録画開始</button>
+        <button id="liveBtn" class="btn live" type="button">配信開始</button>
         <button id="lineShareBtn" class="btn line-btn" type="button">LINEで送る</button>
         <button id="copyUrlBtn" class="btn" type="button">リンクコピー</button>
         <button id="clearBtn" class="btn" type="button">表示クリア</button>
@@ -120,6 +130,16 @@
     </header>
     <main>
       <div class="card">
+        <div id="streamBar" class="stream-bar">
+          <div class="stream-stage">
+            <div>
+              <strong id="streamTitle">ライブ配信中</strong>
+              <span id="streamMeta" class="status" style="color:#cbd5e1">待機中</span>
+            </div>
+            <img id="streamFrame" alt="配信フレーム" />
+            <button id="streamHideBtn" class="btn" type="button">配信バー隠す</button>
+          </div>
+        </div>
         <div id="board" class="board"></div>
         <form id="form" class="composer">
           <input id="textInp" type="text" placeholder="メッセージを入力" aria-label="メッセージ" />
@@ -220,6 +240,15 @@
       const dynamicBtns = document.getElementById('dynamicBtns');
       const blackoutLayer = document.getElementById('blackoutLayer');
 
+      const snapBtn = document.getElementById('snapBtn');
+      const recBtn = document.getElementById('recBtn');
+      const liveBtn = document.getElementById('liveBtn');
+      const streamBar = document.getElementById('streamBar');
+      const streamTitle = document.getElementById('streamTitle');
+      const streamMeta = document.getElementById('streamMeta');
+      const streamFrame = document.getElementById('streamFrame');
+      const streamHideBtn = document.getElementById('streamHideBtn');
+
       const canvasModal = document.getElementById('canvasModal');
       const rtCanvas = document.getElementById('rtCanvas');
       const rtCtx = rtCanvas.getContext('2d');
@@ -242,6 +271,14 @@
       let loading = false;
       let eraserOn = false;
 
+      // 録画・配信ステート
+      let recStream = null;
+      let mediaRecorder = null;
+      let recChunks = [];
+      let liveStream = null;
+      let liveTimer = null;
+      let liveVideoEl = null;
+
       function clearCanvasLocal() {
         rtCtx.save();
         rtCtx.globalCompositeOperation = 'source-over';
@@ -257,9 +294,7 @@
         document.body.className = theme || '';
         document.querySelectorAll('[data-theme]').forEach((b) => b.classList.toggle('active', (b.dataset.theme || '') === (theme || '')));
       }
-      function setBlackout(on) {
-        blackoutLayer.style.display = on ? 'block' : 'none';
-      }
+      function setBlackout(on) { blackoutLayer.style.display = on ? 'block' : 'none'; }
       function toggleGlitchDemo(force) {
         const next = typeof force === 'boolean' ? force : !board.classList.contains('glitch-demo');
         board.classList.toggle('glitch-demo', next);
@@ -268,9 +303,7 @@
       function loadSavedButtons() {
         try { return JSON.parse(localStorage.getItem(BTN_STORAGE_KEY) || '[]'); } catch { return []; }
       }
-      function saveButtons(list) {
-        localStorage.setItem(BTN_STORAGE_KEY, JSON.stringify(list));
-      }
+      function saveButtons(list) { localStorage.setItem(BTN_STORAGE_KEY, JSON.stringify(list)); }
       function renderDynamicButtons() {
         const list = loadSavedButtons();
         dynamicBtns.innerHTML = '';
@@ -308,6 +341,125 @@
         }]);
         if (error) throw new Error('送信エラー: ' + error.message);
       }
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+
+      async function uploadBlobToChat(blob, ext, label, saveLocal = true) {
+        if (!blob) return;
+        if (saveLocal) downloadBlob(blob, `${label}-${Date.now()}.${ext}`);
+        statusEl.textContent = `${label}アップロード中...`;
+        const path = `${roomSel.value}/cap-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+        const { error } = await supabase.storage.from(BUCKET).upload(path, blob, {
+          contentType: blob.type || (ext === 'png' ? 'image/png' : 'video/webm')
+        });
+        if (error) { statusEl.textContent = '失敗: ' + error.message; return; }
+        const url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+        const payload = { msg_id: 'msg_' + crypto.randomUUID().slice(0, 8), text: `[${label}]` };
+        if (ext === 'png') payload.image = url;
+        else payload.video = url;
+        await sendCmd('say', payload);
+        statusEl.textContent = '接続OK';
+      }
+
+      async function takeSnapshot() {
+        const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 1 }, audio: false });
+        const vid = document.createElement('video');
+        vid.srcObject = stream;
+        vid.muted = true;
+        await vid.play();
+        await new Promise((r) => requestAnimationFrame(r));
+        const c = document.createElement('canvas');
+        c.width = vid.videoWidth || 1280;
+        c.height = vid.videoHeight || 720;
+        c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+        await uploadBlobToChat(blob, 'png', 'スクショ', true);
+      }
+
+      async function startRecording() {
+        if (mediaRecorder && mediaRecorder.state === 'recording') return;
+        recStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true });
+        recChunks = [];
+        const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+        mediaRecorder = new MediaRecorder(recStream, { mimeType });
+        mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+          const blob = new Blob(recChunks, { type: mimeType });
+          recStream?.getTracks().forEach((t) => t.stop());
+          recStream = null;
+          recBtn.textContent = '録画開始';
+          recBtn.classList.remove('live');
+          await uploadBlobToChat(blob, 'webm', '録画', true);
+        };
+        recStream.getVideoTracks()[0].addEventListener('ended', () => {
+          if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+        });
+        mediaRecorder.start(1000);
+        recBtn.textContent = '録画停止';
+        recBtn.classList.add('live');
+        statusEl.textContent = '録画中...';
+      }
+
+      function stopRecording() {
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      }
+
+      async function startLiveShare() {
+        if (liveStream) return;
+        liveStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 10 }, audio: false });
+        liveVideoEl = document.createElement('video');
+        liveVideoEl.srcObject = liveStream;
+        liveVideoEl.muted = true;
+        await liveVideoEl.play();
+
+        liveBtn.textContent = '配信停止';
+        streamBar.classList.add('active');
+        streamTitle.textContent = `ライブ配信中（${nameInp.value.trim() || '自分'}）`;
+        await sendCmd('stream_state', { active: true, streamer: nameInp.value.trim() || '自分' });
+
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        liveTimer = setInterval(async () => {
+          if (!liveStream || !liveVideoEl) return;
+          canvas.width = 640;
+          canvas.height = Math.round((liveVideoEl.videoHeight || 360) * (640 / (liveVideoEl.videoWidth || 640)));
+          ctx.drawImage(liveVideoEl, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.45);
+          streamFrame.src = dataUrl;
+          streamMeta.textContent = '送信中 ' + new Date().toLocaleTimeString();
+          try { await sendCmd('stream_frame', { frame: dataUrl }); } catch {}
+        }, 1200);
+
+        liveStream.getVideoTracks()[0].addEventListener('ended', stopLiveShare);
+      }
+
+      async function stopLiveShare() {
+        if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+        if (liveStream) { liveStream.getTracks().forEach((t) => t.stop()); liveStream = null; }
+        liveVideoEl = null;
+        liveBtn.textContent = '配信開始';
+        streamMeta.textContent = '停止しました';
+        try { await sendCmd('stream_state', { active: false }); } catch {}
+      }
+
+      snapBtn.addEventListener('click', () => takeSnapshot().catch((e) => { statusEl.textContent = e.message; }));
+      recBtn.addEventListener('click', () => {
+        if (mediaRecorder && mediaRecorder.state === 'recording') stopRecording();
+        else startRecording().catch((e) => { statusEl.textContent = e.message; });
+      });
+      liveBtn.addEventListener('click', () => {
+        if (liveStream) stopLiveShare();
+        else startLiveShare().catch((e) => { statusEl.textContent = e.message; });
+      });
+      streamHideBtn.addEventListener('click', () => streamBar.classList.remove('active'));
 
       async function uploadAndSendCanvas() {
         rtStatus.textContent = '送信中...';
@@ -371,66 +523,28 @@
 
       async function runUbuntuAction(action, p = {}) {
         switch (action) {
-          case 'canvas_open':
-            setCanvasOpen(true);
-            rtStatus.textContent = 'Ubuntu: キャンバス起動';
-            break;
-          case 'canvas_close':
-            setCanvasOpen(false);
-            rtStatus.textContent = 'Ubuntu: キャンバス終了';
-            break;
-          case 'canvas_clear':
-            clearCanvasLocal();
-            rtStatus.textContent = 'Ubuntu: キャンバス消去';
-            break;
-          case 'blackout_on':
-            setBlackout(true);
-            statusEl.textContent = 'Ubuntu: ブラックアウトON';
-            rtStatus.textContent = 'Ubuntu: 画面ブラックアウト';
-            break;
-          case 'blackout_off':
-            setBlackout(false);
-            statusEl.textContent = 'Ubuntu: ブラックアウトOFF';
-            rtStatus.textContent = 'Ubuntu: 画面復帰';
-            break;
-          case 'glitch_on':
-            toggleGlitchDemo(true);
-            statusEl.textContent = 'Ubuntu: グリッチ表示ON';
-            break;
-          case 'glitch_off':
-            toggleGlitchDemo(false);
-            statusEl.textContent = 'Ubuntu: グリッチ表示OFF';
-            break;
-          case 'glitch_toggle':
-            toggleGlitchDemo();
-            statusEl.textContent = 'Ubuntu: グリッチ切替';
-            break;
-          case 'theme':
-            applyTheme(String(p.value ?? ''));
-            rtStatus.textContent = `Ubuntu: テーマ (${p.value || '標準'})`;
-            break;
-          case 'add_button':
-            addDynamicButton(p.button || p);
-            statusEl.textContent = `Ubuntu: ボタン追加 (${p.button?.label || p.label || ''})`;
-            break;
-          case 'clear_buttons':
-            saveButtons([]);
-            renderDynamicButtons();
-            statusEl.textContent = 'Ubuntu: 動的ボタン削除';
-            break;
-          case 'toast':
-            rtStatus.textContent = `Ubuntu: ${p.text || ''}`;
-            statusEl.textContent = `Ubuntu: ${p.text || ''}`;
-            break;
+          case 'canvas_open': setCanvasOpen(true); rtStatus.textContent = 'Ubuntu: キャンバス起動'; break;
+          case 'canvas_close': setCanvasOpen(false); rtStatus.textContent = 'Ubuntu: キャンバス終了'; break;
+          case 'canvas_clear': clearCanvasLocal(); rtStatus.textContent = 'Ubuntu: キャンバス消去'; break;
+          case 'blackout_on': setBlackout(true); statusEl.textContent = 'Ubuntu: ブラックアウトON'; break;
+          case 'blackout_off': setBlackout(false); statusEl.textContent = 'Ubuntu: ブラックアウトOFF'; break;
+          case 'glitch_on': toggleGlitchDemo(true); statusEl.textContent = 'Ubuntu: グリッチ表示ON'; break;
+          case 'glitch_off': toggleGlitchDemo(false); statusEl.textContent = 'Ubuntu: グリッチ表示OFF'; break;
+          case 'glitch_toggle': toggleGlitchDemo(); statusEl.textContent = 'Ubuntu: グリッチ切替'; break;
+          case 'theme': applyTheme(String(p.value ?? '')); rtStatus.textContent = `Ubuntu: テーマ (${p.value || '標準'})`; break;
+          case 'add_button': addDynamicButton(p.button || p); statusEl.textContent = `Ubuntu: ボタン追加 (${p.button?.label || p.label || ''})`; break;
+          case 'clear_buttons': saveButtons([]); renderDynamicButtons(); statusEl.textContent = 'Ubuntu: 動的ボタン削除'; break;
+          case 'stream_show': streamBar.classList.add('active'); break;
+          case 'stream_hide': streamBar.classList.remove('active'); break;
+          case 'stream_stop': await stopLiveShare(); break;
+          case 'rec_stop': stopRecording(); break;
+          case 'toast': rtStatus.textContent = `Ubuntu: ${p.text || ''}`; statusEl.textContent = `Ubuntu: ${p.text || ''}`; break;
           case 'exec_batch':
             if (Array.isArray(p.items)) {
-              for (const item of p.items) {
-                if (item && item.action) await runUbuntuAction(item.action, item);
-              }
+              for (const item of p.items) { if (item && item.action) await runUbuntuAction(item.action, item); }
             }
             break;
-          default:
-            statusEl.textContent = `Ubuntu: 未対応 (${action})`;
+          default: statusEl.textContent = `Ubuntu: 未対応 (${action})`;
         }
       }
 
@@ -446,6 +560,26 @@
         if (p.op === 'ubuntu_only') {
           if (isHistory || !isUbuntuOnlySource(row, p)) return;
           await runUbuntuAction(p.action, p);
+          return;
+        }
+
+        if (p.op === 'stream_state') {
+          if (isHistory) return;
+          if (p.active) {
+            streamBar.classList.add('active');
+            streamTitle.textContent = `ライブ配信中（${p.streamer || row.who || '配信者'}）`;
+            streamMeta.textContent = '受信待機中';
+          } else {
+            streamMeta.textContent = '配信終了';
+          }
+          return;
+        }
+
+        if (p.op === 'stream_frame') {
+          if (isHistory || p.sender_id === myId || !p.frame) return;
+          streamBar.classList.add('active');
+          streamFrame.src = p.frame;
+          streamMeta.textContent = `受信中 (${row.who || '配信者'})`;
           return;
         }
 
