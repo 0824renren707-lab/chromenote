@@ -320,10 +320,7 @@
       const deletedTargets = new Set();
       const seenIds = new Set();
       const seenMsgKeys = new Set();
-      let maxRowId = 0;
-      let lastClearId = 0;
-      let loading = false;
-      let eraserOn = false;
+      let maxRowId = 0, lastClearId = 0, loading = false, eraserOn = false;
       let pendingBgUrl = localStorage.getItem('cn_bg_video_url') || '';
 
       let recStream = null, mediaRecorder = null, recChunks = [];
@@ -352,16 +349,13 @@
           soundGateBtn.classList.remove('show');
           statusEl.textContent = '背景動画: 再生中（音声ON）';
         } catch {
-          // 自動再生ブロック対策：無音で映像だけ先行再生し、タップで音声解除
           talkBgVideo.muted = true;
           try { await talkBgVideo.play(); } catch {}
           soundGateBtn.classList.add('show');
           statusEl.textContent = '背景動画: 自動再生制限中（ボタンで音声ON）';
         }
 
-        if (broadcast) {
-          await sendCmd('bg_video_play', { url: target, sound: true });
-        }
+        if (broadcast) await sendCmd('bg_video_play', { url: target, sound: true });
       }
 
       function stopTalkBgVideo() {
@@ -381,9 +375,7 @@
           await talkBgVideo.play();
           soundGateBtn.classList.remove('show');
           statusEl.textContent = '背景動画: 音声ON';
-        } catch (e) {
-          statusEl.textContent = '音声再生エラー: ' + e.message;
-        }
+        } catch (e) { statusEl.textContent = '音声再生エラー: ' + e.message; }
       });
 
       bgOffBtn.addEventListener('click', async () => {
@@ -400,10 +392,7 @@
           lanSocket = new WebSocket(target);
           lanSocket.onopen = () => { lanConnectBtn.classList.add('active'); statusEl.textContent = 'LAN同期: 接続OK'; };
           lanSocket.onmessage = async (ev) => {
-            try {
-              const row = JSON.parse(ev.data);
-              if ((row?.payload?.sync_group || 'default') === getSyncGroup()) await applyRow(row, false);
-            } catch {}
+            try { const row = JSON.parse(ev.data); if ((row?.payload?.sync_group || 'default') === getSyncGroup()) await applyRow(row, false); } catch {}
           };
           lanSocket.onclose = () => { lanConnectBtn.classList.remove('active'); statusEl.textContent = 'LAN同期: 切断'; };
         } catch { statusEl.textContent = 'LAN同期: 接続失敗'; }
@@ -413,15 +402,10 @@
 
       function broadcastLocal(row) {
         if (bc) { try { bc.postMessage(row); } catch {} }
-        if (lanSocket && lanSocket.readyState === WebSocket.OPEN) {
-          try { lanSocket.send(JSON.stringify(row)); } catch {}
-        }
+        if (lanSocket && lanSocket.readyState === WebSocket.OPEN) { try { lanSocket.send(JSON.stringify(row)); } catch {} }
       }
       if (bc) {
-        bc.onmessage = (ev) => {
-          const row = ev.data;
-          if (row && (row?.payload?.sync_group || 'default') === getSyncGroup()) applyRow(row, false);
-        };
+        bc.onmessage = (ev) => { const row = ev.data; if (row && (row?.payload?.sync_group || 'default') === getSyncGroup()) applyRow(row, false); };
       }
 
       function clearCanvasLocal() {
@@ -442,17 +426,14 @@
         board.classList.toggle('glitch-demo', next);
       }
 
-      function loadSavedButtons() {
-        try { return JSON.parse(localStorage.getItem(BTN_STORAGE_KEY) || '[]'); } catch { return []; }
-      }
+      function loadSavedButtons() { try { return JSON.parse(localStorage.getItem(BTN_STORAGE_KEY) || '[]'); } catch { return []; } }
       function saveButtons(list) { localStorage.setItem(BTN_STORAGE_KEY, JSON.stringify(list)); }
       function renderDynamicButtons() {
         const list = loadSavedButtons();
         dynamicBtns.innerHTML = '';
         for (const spec of list) {
           const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'btn' + (spec.danger ? ' danger' : '');
+          btn.type = 'button'; btn.className = 'btn' + (spec.danger ? ' danger' : '');
           btn.textContent = spec.label || 'Ubuntuボタン';
           btn.addEventListener('click', () => {
             if (spec.action === 'bg_video_play') playTalkBgVideo(spec.value || pendingBgUrl, { broadcast: true });
@@ -466,33 +447,22 @@
         const list = loadSavedButtons();
         const id = spec.id || `btn_${spec.action}_${spec.label || ''}`;
         const filtered = list.filter((x) => x.id !== id);
-        filtered.push({
-          id,
-          label: String(spec.label || spec.action).slice(0, 24),
-          action: String(spec.action),
-          value: spec.value ?? '',
-          danger: !!spec.danger
-        });
-        saveButtons(filtered);
-        renderDynamicButtons();
+        filtered.push({ id, label: String(spec.label || spec.action).slice(0, 24), action: String(spec.action), value: spec.value ?? '', danger: !!spec.danger });
+        saveButtons(filtered); renderDynamicButtons();
       }
       renderDynamicButtons();
 
       async function sendCmd(op, extra = {}) {
         const who = nameInp.value.trim() || '自分';
-        const row = {
-          who,
-          payload: { op, room: roomSel.value, sync_group: getSyncGroup(), sender_id: myId, ...extra }
-        };
+        const row = { who, payload: { op, room: roomSel.value, sync_group: getSyncGroup(), sender_id: myId, ...extra } };
         broadcastLocal(row);
         const { error } = await supabase.from('commands').insert([row]);
         if (error) throw new Error('送信エラー: ' + error.message);
       }
 
       function downloadBlob(blob, filename) {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        const url = URL.createObjectURL(blob); const a = document.createElement('a');
+        a.href = url; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1500);
       }
 
       async function uploadBlobToChat(blob, ext, label, saveLocal = true) {
@@ -500,15 +470,12 @@
         if (saveLocal) downloadBlob(blob, `${label}-${Date.now()}.${ext}`);
         statusEl.textContent = `${label}アップロード中...`;
         const path = `${getSyncGroup()}/${roomSel.value}/cap-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
-        const { error } = await supabase.storage.from(BUCKET).upload(path, blob, {
-          contentType: blob.type || (ext === 'png' ? 'image/png' : 'video/webm')
-        });
+        const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || (ext === 'png' ? 'image/png' : 'video/webm') });
         if (error) { statusEl.textContent = '失敗: ' + error.message; return; }
         const url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
         const payload = { msg_id: 'msg_' + crypto.randomUUID().slice(0, 8), text: `[${label}]` };
         if (ext === 'png') payload.image = url; else payload.video = url;
-        await sendCmd('say', payload);
-        statusEl.textContent = '接続OK';
+        await sendCmd('say', payload); statusEl.textContent = '接続OK';
       }
 
       async function takeSnapshot() {
@@ -623,12 +590,8 @@
             addDynamicButton({ id: 'btn_video_122', label: '動画', action: 'bg_video_play', value: pendingBgUrl });
             statusEl.textContent = 'Ubuntu 122: 「動画」ボタンを表示';
             break;
-          case 'bg_video_play':
-            await playTalkBgVideo(p.url || p.value || pendingBgUrl, { broadcast: false });
-            break;
-          case 'bg_video_stop':
-            stopTalkBgVideo();
-            break;
+          case 'bg_video_play': await playTalkBgVideo(p.url || p.value || pendingBgUrl, { broadcast: false }); break;
+          case 'bg_video_stop': stopTalkBgVideo(); break;
           case 'canvas_open': setCanvasOpen(true); rtStatus.textContent = 'Ubuntu: キャンバス起動'; break;
           case 'canvas_close': setCanvasOpen(false); rtStatus.textContent = 'Ubuntu: キャンバス終了'; break;
           case 'canvas_clear': clearCanvasLocal(); rtStatus.textContent = 'Ubuntu: キャンバス消去'; break;
@@ -659,21 +622,9 @@
         if ((p.sync_group || 'default') !== getSyncGroup()) return;
         if ((p.room || 'main') !== roomSel.value) return;
 
-        if (p.op === 'ubuntu_only') {
-          if (isHistory || !isUbuntuOnlySource(row, p)) return;
-          await runUbuntuAction(p.action, p);
-          return;
-        }
-        if (p.op === 'bg_video_play') {
-          if (isHistory) return;
-          await playTalkBgVideo(p.url, { broadcast: false });
-          return;
-        }
-        if (p.op === 'bg_video_stop') {
-          if (isHistory) return;
-          stopTalkBgVideo();
-          return;
-        }
+        if (p.op === 'ubuntu_only') { if (isHistory || !isUbuntuOnlySource(row, p)) return; await runUbuntuAction(p.action, p); return; }
+        if (p.op === 'bg_video_play') { if (isHistory) return; await playTalkBgVideo(p.url, { broadcast: false }); return; }
+        if (p.op === 'bg_video_stop') { if (isHistory) return; stopTalkBgVideo(); return; }
         if (p.op === 'stream_state') {
           if (isHistory) return;
           if (p.active) { streamBar.classList.add('active'); streamTitle.textContent = `ライブ配信中（${p.streamer || row.who || '配信者'}）`; streamMeta.textContent = '受信待機中'; }
@@ -695,11 +646,7 @@
         }
 
         const rowKey = p.msg_id || (row.id !== undefined ? `id_${row.id}` : '');
-        if (p.op === 'clear') {
-          board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); seenMsgKeys.clear();
-          if (typeof row.id === 'number') lastClearId = Math.max(lastClearId, row.id);
-          return;
-        }
+        if (p.op === 'clear') { board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); seenMsgKeys.clear(); if (typeof row.id === 'number') lastClearId = Math.max(lastClearId, row.id); return; }
         if (isHistory && typeof row.id === 'number' && row.id <= lastClearId) return;
         if (p.op === 'delete') { removeMessageByKey(p.target_key); return; }
         if (rowKey && deletedTargets.has(String(rowKey))) return;
