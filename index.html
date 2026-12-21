@@ -37,6 +37,14 @@
     main{flex:1;min-height:0;padding:8px;display:flex;flex-direction:column}
     .card{flex:1;min-height:0;background:#fff;border-radius:14px;padding:8px;display:flex;flex-direction:column;overflow:hidden;gap:8px}
     .board{flex:1;min-height:0;overflow:auto;background:#7c96b4;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+    .board.glitch-demo{animation:glitchJitter .18s infinite;filter:contrast(1.4) hue-rotate(25deg)}
+    @keyframes glitchJitter{
+      0%{transform:translate(0,0)}
+      25%{transform:translate(-3px,1px)}
+      50%{transform:translate(3px,-2px)}
+      75%{transform:translate(-2px,-1px)}
+      100%{transform:translate(0,0)}
+    }
     .msg{max-width:85%;align-self:flex-start;display:flex;flex-direction:column;gap:2px}
     .msg.me{align-self:flex-end;align-items:flex-end}
     .meta-row{display:flex;align-items:center;gap:6px;padding:0 4px}
@@ -55,6 +63,8 @@
     .canvas-bar{display:flex;align-items:center;gap:8px;background:#f5f4ef;padding:8px 12px;border-radius:12px;flex-wrap:wrap}
     .canvas-stage{position:relative;flex:1;min-height:0;background:#fff;border-radius:12px;overflow:hidden}
     .canvas-stage canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+
+    #blackoutLayer{position:fixed;inset:0;z-index:9999;background:#000;display:none}
 
     body.theme-retro .board{background:#0b192c;color:#7ef9a9}
     body.theme-retro .b{background:#12291e;color:#9effbf;border:1px solid #2b6e49}
@@ -99,7 +109,8 @@
         <button class="btn" data-theme="theme-neon">ネオン</button>
         <button class="btn" data-theme="theme-paper">ペーパー</button>
       </div>
-      <div class="right">
+      <div class="right" id="headerRight">
+        <div id="dynamicBtns" style="display:flex;gap:6px;flex-wrap:wrap"></div>
         <button id="lineShareBtn" class="btn line-btn" type="button">LINEで送る</button>
         <button id="copyUrlBtn" class="btn" type="button">リンクコピー</button>
         <button id="clearBtn" class="btn" type="button">表示クリア</button>
@@ -143,6 +154,8 @@
       <canvas id="rtCanvas" width="1200" height="800"></canvas>
     </div>
   </div>
+
+  <div id="blackoutLayer"></div>
 
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -204,6 +217,8 @@
       const fileInp = document.getElementById('fileInp');
       const fileNameEl = document.getElementById('fileName');
       const form = document.getElementById('form');
+      const dynamicBtns = document.getElementById('dynamicBtns');
+      const blackoutLayer = document.getElementById('blackoutLayer');
 
       const canvasModal = document.getElementById('canvasModal');
       const rtCanvas = document.getElementById('rtCanvas');
@@ -218,6 +233,7 @@
       nameInp.value = localStorage.getItem('cn_name') || '自分';
       roomSel.value = localStorage.getItem('cn_room') || 'main';
 
+      const BTN_STORAGE_KEY = 'cn_ubuntu_buttons_v1';
       const msgElements = new Map();
       const deletedTargets = new Set();
       const seenIds = new Set();
@@ -241,6 +257,48 @@
         document.body.className = theme || '';
         document.querySelectorAll('[data-theme]').forEach((b) => b.classList.toggle('active', (b.dataset.theme || '') === (theme || '')));
       }
+      function setBlackout(on) {
+        blackoutLayer.style.display = on ? 'block' : 'none';
+      }
+      function toggleGlitchDemo(force) {
+        const next = typeof force === 'boolean' ? force : !board.classList.contains('glitch-demo');
+        board.classList.toggle('glitch-demo', next);
+      }
+
+      function loadSavedButtons() {
+        try { return JSON.parse(localStorage.getItem(BTN_STORAGE_KEY) || '[]'); } catch { return []; }
+      }
+      function saveButtons(list) {
+        localStorage.setItem(BTN_STORAGE_KEY, JSON.stringify(list));
+      }
+      function renderDynamicButtons() {
+        const list = loadSavedButtons();
+        dynamicBtns.innerHTML = '';
+        for (const spec of list) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn' + (spec.danger ? ' danger' : '');
+          btn.textContent = spec.label || 'Ubuntuボタン';
+          btn.addEventListener('click', () => runUbuntuAction(spec.action, spec));
+          dynamicBtns.appendChild(btn);
+        }
+      }
+      function addDynamicButton(spec) {
+        if (!spec || !spec.action) return;
+        const list = loadSavedButtons();
+        const id = spec.id || `btn_${spec.action}_${spec.label || ''}`;
+        const filtered = list.filter((x) => x.id !== id);
+        filtered.push({
+          id,
+          label: String(spec.label || spec.action).slice(0, 24),
+          action: String(spec.action),
+          value: spec.value ?? '',
+          danger: !!spec.danger
+        });
+        saveButtons(filtered);
+        renderDynamicButtons();
+      }
+      renderDynamicButtons();
 
       async function sendCmd(op, extra = {}) {
         const who = nameInp.value.trim() || '自分';
@@ -311,6 +369,71 @@
         return row?.who === 'ubuntu' || payload?.sender_id === 'ubuntu-cli';
       }
 
+      async function runUbuntuAction(action, p = {}) {
+        switch (action) {
+          case 'canvas_open':
+            setCanvasOpen(true);
+            rtStatus.textContent = 'Ubuntu: キャンバス起動';
+            break;
+          case 'canvas_close':
+            setCanvasOpen(false);
+            rtStatus.textContent = 'Ubuntu: キャンバス終了';
+            break;
+          case 'canvas_clear':
+            clearCanvasLocal();
+            rtStatus.textContent = 'Ubuntu: キャンバス消去';
+            break;
+          case 'blackout_on':
+            setBlackout(true);
+            statusEl.textContent = 'Ubuntu: ブラックアウトON';
+            rtStatus.textContent = 'Ubuntu: 画面ブラックアウト';
+            break;
+          case 'blackout_off':
+            setBlackout(false);
+            statusEl.textContent = 'Ubuntu: ブラックアウトOFF';
+            rtStatus.textContent = 'Ubuntu: 画面復帰';
+            break;
+          case 'glitch_on':
+            toggleGlitchDemo(true);
+            statusEl.textContent = 'Ubuntu: グリッチ表示ON';
+            break;
+          case 'glitch_off':
+            toggleGlitchDemo(false);
+            statusEl.textContent = 'Ubuntu: グリッチ表示OFF';
+            break;
+          case 'glitch_toggle':
+            toggleGlitchDemo();
+            statusEl.textContent = 'Ubuntu: グリッチ切替';
+            break;
+          case 'theme':
+            applyTheme(String(p.value ?? ''));
+            rtStatus.textContent = `Ubuntu: テーマ (${p.value || '標準'})`;
+            break;
+          case 'add_button':
+            addDynamicButton(p.button || p);
+            statusEl.textContent = `Ubuntu: ボタン追加 (${p.button?.label || p.label || ''})`;
+            break;
+          case 'clear_buttons':
+            saveButtons([]);
+            renderDynamicButtons();
+            statusEl.textContent = 'Ubuntu: 動的ボタン削除';
+            break;
+          case 'toast':
+            rtStatus.textContent = `Ubuntu: ${p.text || ''}`;
+            statusEl.textContent = `Ubuntu: ${p.text || ''}`;
+            break;
+          case 'exec_batch':
+            if (Array.isArray(p.items)) {
+              for (const item of p.items) {
+                if (item && item.action) await runUbuntuAction(item.action, item);
+              }
+            }
+            break;
+          default:
+            statusEl.textContent = `Ubuntu: 未対応 (${action})`;
+        }
+      }
+
       async function applyRow(row, isHistory = false) {
         if (!row) return;
         if (typeof row.id === 'number') maxRowId = Math.max(maxRowId, row.id);
@@ -320,24 +443,9 @@
         const p = row.payload || {};
         if ((p.room || 'main') !== roomSel.value) return;
 
-        // Ubuntu からの専用操作（トーク画面には絶対出さない）
         if (p.op === 'ubuntu_only') {
           if (isHistory || !isUbuntuOnlySource(row, p)) return;
-          if (p.action === 'canvas_open') {
-            setCanvasOpen(true);
-            rtStatus.textContent = 'Ubuntu: キャンバス起動';
-          } else if (p.action === 'canvas_close') {
-            setCanvasOpen(false);
-            rtStatus.textContent = 'Ubuntu: キャンバス終了';
-          } else if (p.action === 'canvas_clear') {
-            clearCanvasLocal();
-            rtStatus.textContent = 'Ubuntu: キャンバス消去';
-          } else if (p.action === 'theme' && typeof p.value === 'string') {
-            applyTheme(p.value);
-            rtStatus.textContent = `Ubuntu: テーマ変更 (${p.value || '標準'})`;
-          } else if (p.action === 'toast' && p.text) {
-            rtStatus.textContent = `Ubuntu: ${p.text}`;
-          }
+          await runUbuntuAction(p.action, p);
           return;
         }
 
