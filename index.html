@@ -26,7 +26,7 @@
     .gate-btn{width:100%;border:0;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:700;background:#16a34a;color:#fff;cursor:pointer}
     .gate-btn:disabled{background:#cbd5e1;color:#64748b;cursor:not-allowed}
 
-    .app{display:flex;flex-direction:column;height:100dvh;max-width:1080px;margin:0 auto;overflow:hidden}
+    .app{display:flex;flex-direction:column;height:100dvh;max-width:1120px;margin:0 auto;overflow:hidden}
     header{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#f5f4ef;border-bottom:1px solid #dbd8cf;gap:8px;flex-wrap:wrap}
     .hleft,.right{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
     .inp,.sel{border:1px solid #c7c3b8;border-radius:8px;padding:6px 8px;font-size:12px;background:#fff;color:#111}
@@ -105,14 +105,15 @@
     <header>
       <div class="hleft">
         <strong>Chromeノート</strong>
-        <input id="nameInp" class="inp" style="width:92px" aria-label="名前" />
+        <input id="nameInp" class="inp" style="width:88px" aria-label="名前" />
+        <input id="syncInp" class="inp" style="width:136px" placeholder="同期キー(自分専用)" aria-label="同期キー" title="WindowsとiPhoneで同じ値にすると完全一致、友達は別の値" />
         <select id="roomSel" class="sel" aria-label="ルーム">
           <option value="main">メイン</option>
           <option value="sub">サブ</option>
           <option value="secret">秘密</option>
           <option value="wifi-local">Wi-Fi共通</option>
         </select>
-        <input id="lanWsInp" class="inp" style="width:170px" placeholder="ws://192.168.x.x:8787" aria-label="LAN同期WS" />
+        <input id="lanWsInp" class="inp" style="width:155px" placeholder="ws://192.168.x.x:8787" aria-label="LAN同期WS" />
         <button id="lanConnectBtn" class="btn" type="button">LAN接続</button>
         <button class="btn active" data-theme="">標準</button>
         <button class="btn" data-theme="theme-retro">レトロ</button>
@@ -125,7 +126,7 @@
         <button id="recBtn" class="btn" type="button">録画開始</button>
         <button id="liveBtn" class="btn live" type="button">配信開始</button>
         <button id="lineShareBtn" class="btn line-btn" type="button">LINEで送る</button>
-        <button id="copyUrlBtn" class="btn" type="button">リンクコピー</button>
+        <button id="copyUrlBtn" class="btn" type="button">ペアリングリンクコピー</button>
         <button id="syncNowBtn" class="btn" type="button">再同期</button>
         <button id="clearBtn" class="btn" type="button">表示クリア</button>
         <button id="wipeAllBtn" class="btn danger" type="button">全消し</button>
@@ -235,6 +236,7 @@
       const board = document.getElementById('board');
       const statusEl = document.getElementById('status');
       const nameInp = document.getElementById('nameInp');
+      const syncInp = document.getElementById('syncInp');
       const roomSel = document.getElementById('roomSel');
       const lanWsInp = document.getElementById('lanWsInp');
       const lanConnectBtn = document.getElementById('lanConnectBtn');
@@ -267,15 +269,24 @@
       localStorage.setItem('cn_client_id', myId);
       nameInp.value = localStorage.getItem('cn_name') || '自分';
 
-      const urlRoom = new URLSearchParams(location.search).get('room');
-      const initialRoom = urlRoom || localStorage.getItem('cn_room') || 'main';
-      if ([...roomSel.options].some((o) => o.value === initialRoom)) {
-        roomSel.value = initialRoom;
-      } else {
-        roomSel.value = 'main';
-      }
+      const qs = new URLSearchParams(location.search);
+      const savedSync = localStorage.getItem('cn_sync_group') || ('my-' + myId.slice(0, 8));
+      const initialSync = (qs.get('sync') || savedSync).trim() || ('my-' + myId.slice(0, 8));
+      syncInp.value = initialSync;
+      localStorage.setItem('cn_sync_group', initialSync);
+
+      const initialRoom = qs.get('room') || localStorage.getItem('cn_room') || 'main';
+      roomSel.value = [...roomSel.options].some((o) => o.value === initialRoom) ? initialRoom : 'main';
       localStorage.setItem('cn_room', roomSel.value);
       lanWsInp.value = localStorage.getItem('cn_lan_ws') || '';
+
+      function syncUrlQuery() {
+        const u = new URL(location.href);
+        u.searchParams.set('room', roomSel.value);
+        u.searchParams.set('sync', syncInp.value.trim() || initialSync);
+        history.replaceState(null, '', u.toString());
+      }
+      syncUrlQuery();
 
       const BTN_STORAGE_KEY = 'cn_ubuntu_buttons_v1';
       const msgElements = new Map();
@@ -297,6 +308,10 @@
       const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('chromenote_sync_v1') : null;
       let lanSocket = null;
 
+      function getSyncGroup() {
+        return (syncInp.value || '').trim() || 'default';
+      }
+
       function connectLan(url) {
         if (lanSocket) { try { lanSocket.close(); } catch {} lanSocket = null; }
         const target = (url || '').trim();
@@ -304,23 +319,15 @@
         if (!target) { lanConnectBtn.classList.remove('active'); return; }
         try {
           lanSocket = new WebSocket(target);
-          lanSocket.onopen = () => {
-            lanConnectBtn.classList.add('active');
-            statusEl.textContent = 'LAN同期: 接続OK';
-          };
+          lanSocket.onopen = () => { lanConnectBtn.classList.add('active'); statusEl.textContent = 'LAN同期: 接続OK'; };
           lanSocket.onmessage = async (ev) => {
             try {
               const row = JSON.parse(ev.data);
-              await applyRow(row, false);
+              if ((row?.payload?.sync_group || 'default') === getSyncGroup()) await applyRow(row, false);
             } catch {}
           };
-          lanSocket.onclose = () => {
-            lanConnectBtn.classList.remove('active');
-            statusEl.textContent = 'LAN同期: 切断';
-          };
-        } catch {
-          statusEl.textContent = 'LAN同期: 接続失敗';
-        }
+          lanSocket.onclose = () => { lanConnectBtn.classList.remove('active'); statusEl.textContent = 'LAN同期: 切断'; };
+        } catch { statusEl.textContent = 'LAN同期: 接続失敗'; }
       }
       lanConnectBtn.addEventListener('click', () => connectLan(lanWsInp.value));
       if (lanWsInp.value.trim()) connectLan(lanWsInp.value.trim());
@@ -332,7 +339,10 @@
         }
       }
       if (bc) {
-        bc.onmessage = (ev) => { if (ev.data) applyRow(ev.data, false); };
+        bc.onmessage = (ev) => {
+          const row = ev.data;
+          if (row && (row?.payload?.sync_group || 'default') === getSyncGroup()) applyRow(row, false);
+        };
       }
 
       function clearCanvasLocal() {
@@ -391,7 +401,16 @@
 
       async function sendCmd(op, extra = {}) {
         const who = nameInp.value.trim() || '自分';
-        const row = { who, payload: { op, room: roomSel.value, sender_id: myId, ...extra } };
+        const row = {
+          who,
+          payload: {
+            op,
+            room: roomSel.value,
+            sync_group: getSyncGroup(),
+            sender_id: myId,
+            ...extra
+          }
+        };
         broadcastLocal(row);
         const { error } = await supabase.from('commands').insert([row]);
         if (error) throw new Error('送信エラー: ' + error.message);
@@ -410,7 +429,7 @@
         if (!blob) return;
         if (saveLocal) downloadBlob(blob, `${label}-${Date.now()}.${ext}`);
         statusEl.textContent = `${label}アップロード中...`;
-        const path = `${roomSel.value}/cap-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+        const path = `${getSyncGroup()}/${roomSel.value}/cap-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
         const { error } = await supabase.storage.from(BUCKET).upload(path, blob, {
           contentType: blob.type || (ext === 'png' ? 'image/png' : 'video/webm')
         });
@@ -426,13 +445,10 @@
       async function takeSnapshot() {
         const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 1 }, audio: false });
         const vid = document.createElement('video');
-        vid.srcObject = stream;
-        vid.muted = true;
-        await vid.play();
+        vid.srcObject = stream; vid.muted = true; await vid.play();
         await new Promise((r) => requestAnimationFrame(r));
         const c = document.createElement('canvas');
-        c.width = vid.videoWidth || 1280;
-        c.height = vid.videoHeight || 720;
+        c.width = vid.videoWidth || 1280; c.height = vid.videoHeight || 720;
         c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
         stream.getTracks().forEach((t) => t.stop());
         const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
@@ -450,16 +466,14 @@
           const blob = new Blob(recChunks, { type: mimeType });
           recStream?.getTracks().forEach((t) => t.stop());
           recStream = null;
-          recBtn.textContent = '録画開始';
-          recBtn.classList.remove('live');
+          recBtn.textContent = '録画開始'; recBtn.classList.remove('live');
           await uploadBlobToChat(blob, 'webm', '録画', true);
         };
         recStream.getVideoTracks()[0].addEventListener('ended', () => {
           if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
         });
         mediaRecorder.start(1000);
-        recBtn.textContent = '録画停止';
-        recBtn.classList.add('live');
+        recBtn.textContent = '録画停止'; recBtn.classList.add('live');
         statusEl.textContent = '録画中...';
       }
 
@@ -471,15 +485,10 @@
         if (liveStream) return;
         liveStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 10 }, audio: false });
         liveVideoEl = document.createElement('video');
-        liveVideoEl.srcObject = liveStream;
-        liveVideoEl.muted = true;
-        await liveVideoEl.play();
-
-        liveBtn.textContent = '配信停止';
-        streamBar.classList.add('active');
+        liveVideoEl.srcObject = liveStream; liveVideoEl.muted = true; await liveVideoEl.play();
+        liveBtn.textContent = '配信停止'; streamBar.classList.add('active');
         streamTitle.textContent = `ライブ配信中（${nameInp.value.trim() || '自分'}）`;
         await sendCmd('stream_state', { active: true, streamer: nameInp.value.trim() || '自分' });
-
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
         liveTimer = setInterval(async () => {
@@ -492,16 +501,13 @@
           streamMeta.textContent = '送信中 ' + new Date().toLocaleTimeString();
           try { await sendCmd('stream_frame', { frame: dataUrl }); } catch {}
         }, 1200);
-
         liveStream.getVideoTracks()[0].addEventListener('ended', stopLiveShare);
       }
 
       async function stopLiveShare() {
         if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
         if (liveStream) { liveStream.getTracks().forEach((t) => t.stop()); liveStream = null; }
-        liveVideoEl = null;
-        liveBtn.textContent = '配信開始';
-        streamMeta.textContent = '停止しました';
+        liveVideoEl = null; liveBtn.textContent = '配信開始'; streamMeta.textContent = '停止しました';
         try { await sendCmd('stream_state', { active: false }); } catch {}
       }
 
@@ -520,7 +526,7 @@
         rtStatus.textContent = '送信中...';
         const blob = await new Promise((res) => rtCanvas.toBlob(res, 'image/png'));
         if (!blob) return;
-        const path = `${roomSel.value}/canvas-${Date.now()}-${crypto.randomUUID()}.png`;
+        const path = `${getSyncGroup()}/${roomSel.value}/canvas-${Date.now()}-${crypto.randomUUID()}.png`;
         const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: 'image/png' });
         if (error) { rtStatus.textContent = '失敗: ' + error.message; return; }
         const url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
@@ -536,21 +542,17 @@
         rtCtx.beginPath(); rtCtx.moveTo(p1.x, p1.y); rtCtx.lineTo(p2.x, p2.y); rtCtx.stroke();
         rtCtx.restore();
       }
-
       function rtPoint(e) {
         const r = rtCanvas.getBoundingClientRect();
         return { x: ((e.clientX - r.left) / r.width) * rtCanvas.width, y: ((e.clientY - r.top) / r.height) * rtCanvas.height };
       }
-
       let drawing = false, lastPt = null;
       rtCanvas.addEventListener('pointerdown', (e) => { drawing = true; rtCanvas.setPointerCapture(e.pointerId); lastPt = rtPoint(e); });
       rtCanvas.addEventListener('pointermove', async (e) => {
         if (!drawing || !lastPt) return;
         const pt = rtPoint(e);
         drawSegment(lastPt, pt, rtColor.value, Number(rtSize.value), eraserOn);
-        try {
-          await sendCmd('canvas_draw', { x1: lastPt.x, y1: lastPt.y, x2: pt.x, y2: pt.y, color: rtColor.value, size: Number(rtSize.value), eraser: eraserOn });
-        } catch {}
+        try { await sendCmd('canvas_draw', { x1: lastPt.x, y1: lastPt.y, x2: pt.x, y2: pt.y, color: rtColor.value, size: Number(rtSize.value), eraser: eraserOn }); } catch {}
         lastPt = pt;
       });
       const endDraw = () => { drawing = false; lastPt = null; };
@@ -595,9 +597,7 @@
           case 'rec_stop': stopRecording(); break;
           case 'toast': rtStatus.textContent = `Ubuntu: ${p.text || ''}`; statusEl.textContent = `Ubuntu: ${p.text || ''}`; break;
           case 'exec_batch':
-            if (Array.isArray(p.items)) {
-              for (const item of p.items) { if (item && item.action) await runUbuntuAction(item.action, item); }
-            }
+            if (Array.isArray(p.items)) { for (const item of p.items) { if (item && item.action) await runUbuntuAction(item.action, item); } }
             break;
           default: statusEl.textContent = `Ubuntu: 未対応 (${action})`;
         }
@@ -610,6 +610,7 @@
         if (row.id !== undefined) seenIds.add(row.id);
 
         const p = row.payload || {};
+        if ((p.sync_group || 'default') !== getSyncGroup()) return;
         if ((p.room || 'main') !== roomSel.value) return;
 
         if (p.op === 'ubuntu_only') {
@@ -617,35 +618,23 @@
           await runUbuntuAction(p.action, p);
           return;
         }
-
         if (p.op === 'stream_state') {
           if (isHistory) return;
-          if (p.active) {
-            streamBar.classList.add('active');
-            streamTitle.textContent = `ライブ配信中（${p.streamer || row.who || '配信者'}）`;
-            streamMeta.textContent = '受信待機中';
-          } else {
-            streamMeta.textContent = '配信終了';
-          }
+          if (p.active) { streamBar.classList.add('active'); streamTitle.textContent = `ライブ配信中（${p.streamer || row.who || '配信者'}）`; streamMeta.textContent = '受信待機中'; }
+          else { streamMeta.textContent = '配信終了'; }
           return;
         }
-
         if (p.op === 'stream_frame') {
           if (isHistory || p.sender_id === myId || !p.frame) return;
-          streamBar.classList.add('active');
-          streamFrame.src = p.frame;
-          streamMeta.textContent = `受信中 (${row.who || '配信者'})`;
+          streamBar.classList.add('active'); streamFrame.src = p.frame; streamMeta.textContent = `受信中 (${row.who || '配信者'})`;
           return;
         }
-
         if (typeof p.op === 'string' && p.op.startsWith('canvas_')) {
           if (isHistory) return;
           if (p.op === 'canvas_open') setCanvasOpen(true);
           else if (p.op === 'canvas_close') setCanvasOpen(false);
           else if (p.op === 'canvas_clear') clearCanvasLocal();
-          else if (p.op === 'canvas_draw' && p.sender_id !== myId) {
-            drawSegment({ x: p.x1, y: p.y1 }, { x: p.x2, y: p.y2 }, p.color, p.size, p.eraser);
-          }
+          else if (p.op === 'canvas_draw' && p.sender_id !== myId) drawSegment({ x: p.x1, y: p.y1 }, { x: p.x2, y: p.y2 }, p.color, p.size, p.eraser);
           return;
         }
 
@@ -663,19 +652,13 @@
         const isMe = p.sender_id ? p.sender_id === myId : (row.who === nameInp.value.trim());
         const wrap = document.createElement('div');
         wrap.className = 'msg' + (isMe ? ' me' : '');
-
-        const metaRow = document.createElement('div');
-        metaRow.className = 'meta-row';
-        const meta = document.createElement('div');
-        meta.className = 'meta';
-        meta.textContent = row.who || 'ゲスト';
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button'; delBtn.className = 'btn mini'; delBtn.textContent = '取り消し';
+        const metaRow = document.createElement('div'); metaRow.className = 'meta-row';
+        const meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = row.who || 'ゲスト';
+        const delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.className = 'btn mini'; delBtn.textContent = '取り消し';
         delBtn.addEventListener('click', async () => { removeMessageByKey(rowKey); await sendCmd('delete', { target_key: String(rowKey) }); });
         metaRow.append(meta, delBtn);
 
-        const bubble = document.createElement('div');
-        bubble.className = 'b';
+        const bubble = document.createElement('div'); bubble.className = 'b';
         if (p.text) { const t = document.createElement('div'); t.textContent = p.text; bubble.appendChild(t); }
         const media = p.video || p.image || p.image_url || p.url || '';
         if (isHttpUrl(media)) {
@@ -695,10 +678,15 @@
       async function loadInitial() {
         if (loading) return; loading = true;
         try {
-          const { data, error } = await supabase.from('commands').select('*').order('id', { ascending: true }).limit(300);
+          const { data, error } = await supabase
+            .from('commands')
+            .select('*')
+            .eq('payload->>sync_group', getSyncGroup())
+            .order('id', { ascending: false })
+            .limit(300);
           if (error) { statusEl.textContent = '読込エラー: ' + error.message; return; }
-          board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); seenIds.clear(); seenMsgKeys.clear(); lastClearId = 0;
-          const rows = data || [];
+          board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); seenIds.clear(); seenMsgKeys.clear(); lastClearId = 0; maxRowId = 0;
+          const rows = (data || []).slice().reverse();
           for (const r of rows) {
             const p = r.payload || {};
             if ((p.room || 'main') === roomSel.value && p.op === 'clear' && typeof r.id === 'number') lastClearId = Math.max(lastClearId, r.id);
@@ -708,18 +696,19 @@
             if ((p.room || 'main') === roomSel.value && p.op === 'delete' && typeof r.id === 'number' && r.id > lastClearId && p.target_key) deletedTargets.add(String(p.target_key));
           }
           for (const r of rows) await applyRow(r, true);
-          statusEl.textContent = '接続OK';
+          statusEl.textContent = `接続OK (${getSyncGroup()})`;
         } finally { loading = false; }
       }
 
       async function pollDelta() {
         if (loading) return;
         const q = maxRowId > 0
-          ? supabase.from('commands').select('*').gt('id', maxRowId).order('id', { ascending: true }).limit(100)
-          : supabase.from('commands').select('*').order('id', { ascending: true }).limit(100);
+          ? supabase.from('commands').select('*').eq('payload->>sync_group', getSyncGroup()).gt('id', maxRowId).order('id', { ascending: true }).limit(100)
+          : supabase.from('commands').select('*').eq('payload->>sync_group', getSyncGroup()).order('id', { ascending: false }).limit(50);
         const { data, error } = await q;
         if (!error && Array.isArray(data) && data.length > 0) {
-          for (const r of data) await applyRow(r, false);
+          const ordered = maxRowId > 0 ? data : data.slice().reverse();
+          for (const r of ordered) await applyRow(r, false);
         }
       }
 
@@ -729,14 +718,13 @@
         const manualUrl = mediaUrlInp.value.trim();
         const file = fileInp.files && fileInp.files[0];
         if (!text && !manualUrl && !file) return;
-
         statusEl.textContent = '送信中...';
         try {
           let mediaUrl = manualUrl;
           let isVideo = isVideoUrl(manualUrl);
           if (file) {
             const ext = (file.name.split('.').pop() || 'bin').toLowerCase();
-            const path = `${roomSel.value}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+            const path = `${getSyncGroup()}/${roomSel.value}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
             const { error } = await supabase.storage.from(BUCKET).upload(path, file, { upsert: false });
             if (error) throw new Error('アップロード失敗: ' + error.message);
             mediaUrl = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
@@ -746,49 +734,55 @@
           if (mediaUrl) { if (isVideo) payload.video = mediaUrl; else payload.image = mediaUrl; }
           await sendCmd('say', payload);
           textInp.value = ''; mediaUrlInp.value = ''; fileInp.value = ''; fileNameEl.textContent = '';
-          statusEl.textContent = '接続OK';
+          statusEl.textContent = `接続OK (${getSyncGroup()})`;
         } catch (err) { statusEl.textContent = err.message; }
       });
 
       nameInp.addEventListener('change', () => localStorage.setItem('cn_name', nameInp.value.trim() || '自分'));
+      syncInp.addEventListener('change', () => {
+        const val = syncInp.value.trim() || ('my-' + myId.slice(0, 8));
+        syncInp.value = val;
+        localStorage.setItem('cn_sync_group', val);
+        syncUrlQuery();
+        loadInitial();
+      });
       roomSel.addEventListener('change', () => {
         localStorage.setItem('cn_room', roomSel.value);
-        const u = new URL(location.href);
-        u.searchParams.set('room', roomSel.value);
-        history.replaceState(null, '', u.toString());
+        syncUrlQuery();
         loadInitial();
       });
       fileInp.addEventListener('change', () => { fileNameEl.textContent = (fileInp.files && fileInp.files[0]) ? fileInp.files[0].name : ''; });
 
-      document.querySelectorAll('[data-theme]').forEach((btn) => {
-        btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
-      });
+      document.querySelectorAll('[data-theme]').forEach((btn) => { btn.addEventListener('click', () => applyTheme(btn.dataset.theme)); });
+
+      function buildPairingUrl() {
+        const u = new URL(location.origin + location.pathname);
+        u.searchParams.set('room', roomSel.value);
+        u.searchParams.set('sync', getSyncGroup());
+        return u.toString();
+      }
 
       document.getElementById('lineShareBtn').addEventListener('click', () => {
         const draft = textInp.value.trim();
-        const u = new URL(location.origin + location.pathname);
-        u.searchParams.set('room', roomSel.value);
-        const pageUrl = u.toString();
+        const pageUrl = buildPairingUrl();
         const body = draft ? `${draft}\n${pageUrl}` : `Chromeノート: ${pageUrl}`;
         window.open('https://line.me/R/msg/text/?' + encodeURIComponent(body), '_blank', 'noopener,noreferrer');
       });
       document.getElementById('copyUrlBtn').addEventListener('click', async () => {
-        const u = new URL(location.origin + location.pathname);
-        u.searchParams.set('room', roomSel.value);
-        const url = u.toString();
-        try { await navigator.clipboard.writeText(url); statusEl.textContent = 'リンクコピー済'; } catch { statusEl.textContent = url; }
+        const url = buildPairingUrl();
+        try { await navigator.clipboard.writeText(url); statusEl.textContent = 'ペアリングリンクコピー済'; } catch { statusEl.textContent = url; }
       });
-      document.getElementById('syncNowBtn').addEventListener('click', () => { pollDelta(); });
+      document.getElementById('syncNowBtn').addEventListener('click', () => { loadInitial(); });
       document.getElementById('clearBtn').addEventListener('click', () => { board.innerHTML = ''; msgElements.clear(); });
       document.getElementById('wipeAllBtn').addEventListener('click', async () => {
-        if (!confirm('このルームのメッセージを全員分ぜんぶ消す？')) return;
+        if (!confirm('この同期グループ＆ルームのメッセージをぜんぶ消す？')) return;
         board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); seenMsgKeys.clear();
         await sendCmd('clear');
       });
 
       supabase.channel('commands-live')
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'commands' }, (payload) => applyRow(payload.new, false))
-        .subscribe((st) => { statusEl.textContent = 'Realtime: ' + st; });
+        .subscribe((st) => { statusEl.textContent = `Realtime: ${st} (${getSyncGroup()})`; });
 
       document.addEventListener('visibilitychange', () => { if (!document.hidden) pollDelta(); });
       window.addEventListener('focus', () => { pollDelta(); });
