@@ -36,7 +36,25 @@
     .btn.live{background:#dc2626;color:#fff;border-color:#b91c1c}
     .btn.mini{padding:3px 7px;font-size:11px;border-radius:7px;opacity:.88}
     main{flex:1;min-height:0;padding:8px;display:flex;flex-direction:column}
-    .card{flex:1;min-height:0;background:#fff;border-radius:14px;padding:8px;display:flex;flex-direction:column;overflow:hidden;gap:8px}
+    .card{position:relative;flex:1;min-height:0;background:#fff;border-radius:14px;padding:8px;display:flex;flex-direction:column;overflow:hidden;gap:8px}
+    .card > :not(#talkBgVideo){position:relative;z-index:1}
+
+    #talkBgVideo{
+      position:absolute;inset:0;width:100%;height:100%;
+      object-fit:cover;z-index:0;display:none;pointer-events:none;border-radius:14px;
+    }
+    #talkBgVideo.active{display:block}
+    .card.video-bg-active .board{background:rgba(15,23,42,.32)!important}
+    .card.video-bg-active .composer{background:rgba(255,255,255,.88);padding:6px;border-radius:12px}
+
+    .sound-gate{
+      position:absolute;right:18px;bottom:76px;z-index:20;
+      display:none;align-items:center;gap:8px;
+      background:#dc2626;color:#fff;border:0;border-radius:999px;
+      padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer;
+      box-shadow:0 8px 24px rgba(0,0,0,.35);
+    }
+    .sound-gate.show{display:flex}
 
     .stream-bar{display:none;align-items:center;justify-content:space-between;gap:8px;background:#0f172a;color:#f8fafc;padding:8px 12px;border-radius:12px;flex-wrap:wrap}
     .stream-bar.active{display:flex}
@@ -106,7 +124,7 @@
       <div class="hleft">
         <strong>Chromeノート</strong>
         <input id="nameInp" class="inp" style="width:88px" aria-label="名前" />
-        <input id="syncInp" class="inp" style="width:136px" placeholder="同期キー(自分専用)" aria-label="同期キー" title="WindowsとiPhoneで同じ値にすると完全一致、友達は別の値" />
+        <input id="syncInp" class="inp" style="width:136px" placeholder="同期キー(自分専用)" aria-label="同期キー" />
         <select id="roomSel" class="sel" aria-label="ルーム">
           <option value="main">メイン</option>
           <option value="sub">サブ</option>
@@ -122,6 +140,7 @@
       </div>
       <div class="right" id="headerRight">
         <div id="dynamicBtns" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+        <button id="bgOffBtn" class="btn" type="button">背景動画停止</button>
         <button id="snapBtn" class="btn" type="button">スクショ</button>
         <button id="recBtn" class="btn" type="button">録画開始</button>
         <button id="liveBtn" class="btn live" type="button">配信開始</button>
@@ -134,7 +153,10 @@
       </div>
     </header>
     <main>
-      <div class="card">
+      <div class="card" id="talkCard">
+        <video id="talkBgVideo" playsinline loop preload="auto"></video>
+        <button id="soundGateBtn" class="sound-gate" type="button">🔊 タップして音声ON</button>
+
         <div id="streamBar" class="stream-bar">
           <div class="stream-stage">
             <div>
@@ -148,7 +170,7 @@
         <div id="board" class="board"></div>
         <form id="form" class="composer">
           <input id="textInp" type="text" placeholder="メッセージを入力" aria-label="メッセージ" />
-          <input id="mediaUrlInp" class="inp" style="width:180px" aria-label="メディアURL" />
+          <input id="mediaUrlInp" class="inp" style="width:200px" placeholder="動画URL (.mp4)" aria-label="メディアURL" />
           <label class="btn" style="cursor:pointer">
             動画/画像選択
             <input id="fileInp" type="file" accept="image/*,video/*" hidden />
@@ -248,6 +270,11 @@
       const dynamicBtns = document.getElementById('dynamicBtns');
       const blackoutLayer = document.getElementById('blackoutLayer');
 
+      const talkCard = document.getElementById('talkCard');
+      const talkBgVideo = document.getElementById('talkBgVideo');
+      const soundGateBtn = document.getElementById('soundGateBtn');
+      const bgOffBtn = document.getElementById('bgOffBtn');
+
       const snapBtn = document.getElementById('snapBtn');
       const recBtn = document.getElementById('recBtn');
       const liveBtn = document.getElementById('liveBtn');
@@ -297,20 +324,72 @@
       let lastClearId = 0;
       let loading = false;
       let eraserOn = false;
+      let pendingBgUrl = localStorage.getItem('cn_bg_video_url') || '';
 
-      let recStream = null;
-      let mediaRecorder = null;
-      let recChunks = [];
-      let liveStream = null;
-      let liveTimer = null;
-      let liveVideoEl = null;
+      let recStream = null, mediaRecorder = null, recChunks = [];
+      let liveStream = null, liveTimer = null, liveVideoEl = null;
 
       const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('chromenote_sync_v1') : null;
       let lanSocket = null;
 
-      function getSyncGroup() {
-        return (syncInp.value || '').trim() || 'default';
+      function getSyncGroup() { return (syncInp.value || '').trim() || 'default'; }
+
+      async function playTalkBgVideo(url, { broadcast = false } = {}) {
+        const target = String(url || mediaUrlInp.value || pendingBgUrl || '').trim();
+        if (!target) { statusEl.textContent = '動画URLを指定してね'; return; }
+        pendingBgUrl = target;
+        localStorage.setItem('cn_bg_video_url', target);
+
+        talkBgVideo.src = target;
+        talkBgVideo.loop = true;
+        talkBgVideo.muted = false;
+        talkBgVideo.volume = 1.0;
+        talkBgVideo.classList.add('active');
+        talkCard.classList.add('video-bg-active');
+
+        try {
+          await talkBgVideo.play();
+          soundGateBtn.classList.remove('show');
+          statusEl.textContent = '背景動画: 再生中（音声ON）';
+        } catch {
+          // 自動再生ブロック対策：無音で映像だけ先行再生し、タップで音声解除
+          talkBgVideo.muted = true;
+          try { await talkBgVideo.play(); } catch {}
+          soundGateBtn.classList.add('show');
+          statusEl.textContent = '背景動画: 自動再生制限中（ボタンで音声ON）';
+        }
+
+        if (broadcast) {
+          await sendCmd('bg_video_play', { url: target, sound: true });
+        }
       }
+
+      function stopTalkBgVideo() {
+        talkBgVideo.pause();
+        talkBgVideo.removeAttribute('src');
+        talkBgVideo.load();
+        talkBgVideo.classList.remove('active');
+        talkCard.classList.remove('video-bg-active');
+        soundGateBtn.classList.remove('show');
+        statusEl.textContent = '背景動画: 停止';
+      }
+
+      soundGateBtn.addEventListener('click', async () => {
+        talkBgVideo.muted = false;
+        talkBgVideo.volume = 1.0;
+        try {
+          await talkBgVideo.play();
+          soundGateBtn.classList.remove('show');
+          statusEl.textContent = '背景動画: 音声ON';
+        } catch (e) {
+          statusEl.textContent = '音声再生エラー: ' + e.message;
+        }
+      });
+
+      bgOffBtn.addEventListener('click', async () => {
+        stopTalkBgVideo();
+        try { await sendCmd('bg_video_stop'); } catch {}
+      });
 
       function connectLan(url) {
         if (lanSocket) { try { lanSocket.close(); } catch {} lanSocket = null; }
@@ -346,11 +425,8 @@
       }
 
       function clearCanvasLocal() {
-        rtCtx.save();
-        rtCtx.globalCompositeOperation = 'source-over';
-        rtCtx.fillStyle = '#ffffff';
-        rtCtx.fillRect(0, 0, rtCanvas.width, rtCanvas.height);
-        rtCtx.restore();
+        rtCtx.save(); rtCtx.globalCompositeOperation = 'source-over';
+        rtCtx.fillStyle = '#ffffff'; rtCtx.fillRect(0, 0, rtCanvas.width, rtCanvas.height); rtCtx.restore();
       }
       clearCanvasLocal();
 
@@ -378,7 +454,10 @@
           btn.type = 'button';
           btn.className = 'btn' + (spec.danger ? ' danger' : '');
           btn.textContent = spec.label || 'Ubuntuボタン';
-          btn.addEventListener('click', () => runUbuntuAction(spec.action, spec));
+          btn.addEventListener('click', () => {
+            if (spec.action === 'bg_video_play') playTalkBgVideo(spec.value || pendingBgUrl, { broadcast: true });
+            else runUbuntuAction(spec.action, spec);
+          });
           dynamicBtns.appendChild(btn);
         }
       }
@@ -403,13 +482,7 @@
         const who = nameInp.value.trim() || '自分';
         const row = {
           who,
-          payload: {
-            op,
-            room: roomSel.value,
-            sync_group: getSyncGroup(),
-            sender_id: myId,
-            ...extra
-          }
+          payload: { op, room: roomSel.value, sync_group: getSyncGroup(), sender_id: myId, ...extra }
         };
         broadcastLocal(row);
         const { error } = await supabase.from('commands').insert([row]);
@@ -418,10 +491,7 @@
 
       function downloadBlob(blob, filename) {
         const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        a.click();
+        const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1500);
       }
 
@@ -436,19 +506,16 @@
         if (error) { statusEl.textContent = '失敗: ' + error.message; return; }
         const url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
         const payload = { msg_id: 'msg_' + crypto.randomUUID().slice(0, 8), text: `[${label}]` };
-        if (ext === 'png') payload.image = url;
-        else payload.video = url;
+        if (ext === 'png') payload.image = url; else payload.video = url;
         await sendCmd('say', payload);
         statusEl.textContent = '接続OK';
       }
 
       async function takeSnapshot() {
         const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 1 }, audio: false });
-        const vid = document.createElement('video');
-        vid.srcObject = stream; vid.muted = true; await vid.play();
+        const vid = document.createElement('video'); vid.srcObject = stream; vid.muted = true; await vid.play();
         await new Promise((r) => requestAnimationFrame(r));
-        const c = document.createElement('canvas');
-        c.width = vid.videoWidth || 1280; c.height = vid.videoHeight || 720;
+        const c = document.createElement('canvas'); c.width = vid.videoWidth || 1280; c.height = vid.videoHeight || 720;
         c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
         stream.getTracks().forEach((t) => t.stop());
         const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
@@ -464,46 +531,33 @@
         mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
         mediaRecorder.onstop = async () => {
           const blob = new Blob(recChunks, { type: mimeType });
-          recStream?.getTracks().forEach((t) => t.stop());
-          recStream = null;
+          recStream?.getTracks().forEach((t) => t.stop()); recStream = null;
           recBtn.textContent = '録画開始'; recBtn.classList.remove('live');
           await uploadBlobToChat(blob, 'webm', '録画', true);
         };
-        recStream.getVideoTracks()[0].addEventListener('ended', () => {
-          if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
-        });
-        mediaRecorder.start(1000);
-        recBtn.textContent = '録画停止'; recBtn.classList.add('live');
-        statusEl.textContent = '録画中...';
+        recStream.getVideoTracks()[0].addEventListener('ended', () => { if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop(); });
+        mediaRecorder.start(1000); recBtn.textContent = '録画停止'; recBtn.classList.add('live'); statusEl.textContent = '録画中...';
       }
-
-      function stopRecording() {
-        if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
-      }
+      function stopRecording() { if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop(); }
 
       async function startLiveShare() {
         if (liveStream) return;
         liveStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 10 }, audio: false });
-        liveVideoEl = document.createElement('video');
-        liveVideoEl.srcObject = liveStream; liveVideoEl.muted = true; await liveVideoEl.play();
+        liveVideoEl = document.createElement('video'); liveVideoEl.srcObject = liveStream; liveVideoEl.muted = true; await liveVideoEl.play();
         liveBtn.textContent = '配信停止'; streamBar.classList.add('active');
         streamTitle.textContent = `ライブ配信中（${nameInp.value.trim() || '自分'}）`;
         await sendCmd('stream_state', { active: true, streamer: nameInp.value.trim() || '自分' });
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
+        const canvas = document.createElement('canvas'); const ctx = canvas.getContext('2d');
         liveTimer = setInterval(async () => {
           if (!liveStream || !liveVideoEl) return;
-          canvas.width = 640;
-          canvas.height = Math.round((liveVideoEl.videoHeight || 360) * (640 / (liveVideoEl.videoWidth || 640)));
+          canvas.width = 640; canvas.height = Math.round((liveVideoEl.videoHeight || 360) * (640 / (liveVideoEl.videoWidth || 640)));
           ctx.drawImage(liveVideoEl, 0, 0, canvas.width, canvas.height);
           const dataUrl = canvas.toDataURL('image/jpeg', 0.45);
-          streamFrame.src = dataUrl;
-          streamMeta.textContent = '送信中 ' + new Date().toLocaleTimeString();
+          streamFrame.src = dataUrl; streamMeta.textContent = '送信中 ' + new Date().toLocaleTimeString();
           try { await sendCmd('stream_frame', { frame: dataUrl }); } catch {}
         }, 1200);
         liveStream.getVideoTracks()[0].addEventListener('ended', stopLiveShare);
       }
-
       async function stopLiveShare() {
         if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
         if (liveStream) { liveStream.getTracks().forEach((t) => t.stop()); liveStream = null; }
@@ -512,14 +566,8 @@
       }
 
       snapBtn.addEventListener('click', () => takeSnapshot().catch((e) => { statusEl.textContent = e.message; }));
-      recBtn.addEventListener('click', () => {
-        if (mediaRecorder && mediaRecorder.state === 'recording') stopRecording();
-        else startRecording().catch((e) => { statusEl.textContent = e.message; });
-      });
-      liveBtn.addEventListener('click', () => {
-        if (liveStream) stopLiveShare();
-        else startLiveShare().catch((e) => { statusEl.textContent = e.message; });
-      });
+      recBtn.addEventListener('click', () => { if (mediaRecorder && mediaRecorder.state === 'recording') stopRecording(); else startRecording().catch((e) => { statusEl.textContent = e.message; }); });
+      liveBtn.addEventListener('click', () => { if (liveStream) stopLiveShare(); else startLiveShare().catch((e) => { statusEl.textContent = e.message; }); });
       streamHideBtn.addEventListener('click', () => streamBar.classList.remove('active'));
 
       async function uploadAndSendCanvas() {
@@ -535,12 +583,9 @@
       }
 
       function drawSegment(p1, p2, color, size, eraser) {
-        rtCtx.save();
-        rtCtx.lineCap = 'round'; rtCtx.lineJoin = 'round';
-        rtCtx.lineWidth = Number(size) || 5;
+        rtCtx.save(); rtCtx.lineCap = 'round'; rtCtx.lineJoin = 'round'; rtCtx.lineWidth = Number(size) || 5;
         rtCtx.strokeStyle = eraser ? '#ffffff' : (color || '#111111');
-        rtCtx.beginPath(); rtCtx.moveTo(p1.x, p1.y); rtCtx.lineTo(p2.x, p2.y); rtCtx.stroke();
-        rtCtx.restore();
+        rtCtx.beginPath(); rtCtx.moveTo(p1.x, p1.y); rtCtx.lineTo(p2.x, p2.y); rtCtx.stroke(); rtCtx.restore();
       }
       function rtPoint(e) {
         const r = rtCanvas.getBoundingClientRect();
@@ -549,8 +594,7 @@
       let drawing = false, lastPt = null;
       rtCanvas.addEventListener('pointerdown', (e) => { drawing = true; rtCanvas.setPointerCapture(e.pointerId); lastPt = rtPoint(e); });
       rtCanvas.addEventListener('pointermove', async (e) => {
-        if (!drawing || !lastPt) return;
-        const pt = rtPoint(e);
+        if (!drawing || !lastPt) return; const pt = rtPoint(e);
         drawSegment(lastPt, pt, rtColor.value, Number(rtSize.value), eraserOn);
         try { await sendCmd('canvas_draw', { x1: lastPt.x, y1: lastPt.y, x2: pt.x, y2: pt.y, color: rtColor.value, size: Number(rtSize.value), eraser: eraserOn }); } catch {}
         lastPt = pt;
@@ -567,19 +611,24 @@
       const isVideoUrl = (u) => /\.(mp4|webm|mov|ogg|m4v)(\?.*)?$/i.test(u.trim());
 
       function removeMessageByKey(key) {
-        if (!key) return;
-        const k = String(key);
-        deletedTargets.add(k);
-        const el = msgElements.get(k);
-        if (el) { el.remove(); msgElements.delete(k); }
+        if (!key) return; const k = String(key); deletedTargets.add(k);
+        const el = msgElements.get(k); if (el) { el.remove(); msgElements.delete(k); }
       }
-
-      function isUbuntuOnlySource(row, payload) {
-        return row?.who === 'ubuntu' || payload?.sender_id === 'ubuntu-cli';
-      }
+      function isUbuntuOnlySource(row, payload) { return row?.who === 'ubuntu' || payload?.sender_id === 'ubuntu-cli'; }
 
       async function runUbuntuAction(action, p = {}) {
         switch (action) {
+          case '122':
+            if (p.url) { pendingBgUrl = String(p.url); localStorage.setItem('cn_bg_video_url', pendingBgUrl); }
+            addDynamicButton({ id: 'btn_video_122', label: '動画', action: 'bg_video_play', value: pendingBgUrl });
+            statusEl.textContent = 'Ubuntu 122: 「動画」ボタンを表示';
+            break;
+          case 'bg_video_play':
+            await playTalkBgVideo(p.url || p.value || pendingBgUrl, { broadcast: false });
+            break;
+          case 'bg_video_stop':
+            stopTalkBgVideo();
+            break;
           case 'canvas_open': setCanvasOpen(true); rtStatus.textContent = 'Ubuntu: キャンバス起動'; break;
           case 'canvas_close': setCanvasOpen(false); rtStatus.textContent = 'Ubuntu: キャンバス終了'; break;
           case 'canvas_clear': clearCanvasLocal(); rtStatus.textContent = 'Ubuntu: キャンバス消去'; break;
@@ -596,9 +645,6 @@
           case 'stream_stop': await stopLiveShare(); break;
           case 'rec_stop': stopRecording(); break;
           case 'toast': rtStatus.textContent = `Ubuntu: ${p.text || ''}`; statusEl.textContent = `Ubuntu: ${p.text || ''}`; break;
-          case 'exec_batch':
-            if (Array.isArray(p.items)) { for (const item of p.items) { if (item && item.action) await runUbuntuAction(item.action, item); } }
-            break;
           default: statusEl.textContent = `Ubuntu: 未対応 (${action})`;
         }
       }
@@ -616,6 +662,16 @@
         if (p.op === 'ubuntu_only') {
           if (isHistory || !isUbuntuOnlySource(row, p)) return;
           await runUbuntuAction(p.action, p);
+          return;
+        }
+        if (p.op === 'bg_video_play') {
+          if (isHistory) return;
+          await playTalkBgVideo(p.url, { broadcast: false });
+          return;
+        }
+        if (p.op === 'bg_video_stop') {
+          if (isHistory) return;
+          stopTalkBgVideo();
           return;
         }
         if (p.op === 'stream_state') {
@@ -650,8 +706,7 @@
         if (p.msg_id && seenMsgKeys.has(String(p.msg_id))) return;
 
         const isMe = p.sender_id ? p.sender_id === myId : (row.who === nameInp.value.trim());
-        const wrap = document.createElement('div');
-        wrap.className = 'msg' + (isMe ? ' me' : '');
+        const wrap = document.createElement('div'); wrap.className = 'msg' + (isMe ? ' me' : '');
         const metaRow = document.createElement('div'); metaRow.className = 'meta-row';
         const meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = row.who || 'ゲスト';
         const delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.className = 'btn mini'; delBtn.textContent = '取り消し';
@@ -668,9 +723,7 @@
             const img = document.createElement('img'); img.src = media; img.alt = '画像'; img.loading = 'lazy'; bubble.appendChild(img);
           }
         }
-        wrap.append(metaRow, bubble);
-        board.appendChild(wrap);
-        board.scrollTop = board.scrollHeight;
+        wrap.append(metaRow, bubble); board.appendChild(wrap); board.scrollTop = board.scrollHeight;
         if (rowKey) msgElements.set(String(rowKey), wrap);
         if (p.msg_id) seenMsgKeys.add(String(p.msg_id));
       }
@@ -678,23 +731,12 @@
       async function loadInitial() {
         if (loading) return; loading = true;
         try {
-          const { data, error } = await supabase
-            .from('commands')
-            .select('*')
-            .eq('payload->>sync_group', getSyncGroup())
-            .order('id', { ascending: false })
-            .limit(300);
+          const { data, error } = await supabase.from('commands').select('*').eq('payload->>sync_group', getSyncGroup()).order('id', { ascending: false }).limit(300);
           if (error) { statusEl.textContent = '読込エラー: ' + error.message; return; }
           board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); seenIds.clear(); seenMsgKeys.clear(); lastClearId = 0; maxRowId = 0;
           const rows = (data || []).slice().reverse();
-          for (const r of rows) {
-            const p = r.payload || {};
-            if ((p.room || 'main') === roomSel.value && p.op === 'clear' && typeof r.id === 'number') lastClearId = Math.max(lastClearId, r.id);
-          }
-          for (const r of rows) {
-            const p = r.payload || {};
-            if ((p.room || 'main') === roomSel.value && p.op === 'delete' && typeof r.id === 'number' && r.id > lastClearId && p.target_key) deletedTargets.add(String(p.target_key));
-          }
+          for (const r of rows) { const p = r.payload || {}; if ((p.room || 'main') === roomSel.value && p.op === 'clear' && typeof r.id === 'number') lastClearId = Math.max(lastClearId, r.id); }
+          for (const r of rows) { const p = r.payload || {}; if ((p.room || 'main') === roomSel.value && p.op === 'delete' && typeof r.id === 'number' && r.id > lastClearId && p.target_key) deletedTargets.add(String(p.target_key)); }
           for (const r of rows) await applyRow(r, true);
           statusEl.textContent = `接続OK (${getSyncGroup()})`;
         } finally { loading = false; }
@@ -714,14 +756,11 @@
 
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const text = textInp.value.trim();
-        const manualUrl = mediaUrlInp.value.trim();
-        const file = fileInp.files && fileInp.files[0];
+        const text = textInp.value.trim(); const manualUrl = mediaUrlInp.value.trim(); const file = fileInp.files && fileInp.files[0];
         if (!text && !manualUrl && !file) return;
         statusEl.textContent = '送信中...';
         try {
-          let mediaUrl = manualUrl;
-          let isVideo = isVideoUrl(manualUrl);
+          let mediaUrl = manualUrl, isVideo = isVideoUrl(manualUrl);
           if (file) {
             const ext = (file.name.split('.').pop() || 'bin').toLowerCase();
             const path = `${getSyncGroup()}/${roomSel.value}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
@@ -741,30 +780,18 @@
       nameInp.addEventListener('change', () => localStorage.setItem('cn_name', nameInp.value.trim() || '自分'));
       syncInp.addEventListener('change', () => {
         const val = syncInp.value.trim() || ('my-' + myId.slice(0, 8));
-        syncInp.value = val;
-        localStorage.setItem('cn_sync_group', val);
-        syncUrlQuery();
-        loadInitial();
+        syncInp.value = val; localStorage.setItem('cn_sync_group', val); syncUrlQuery(); loadInitial();
       });
-      roomSel.addEventListener('change', () => {
-        localStorage.setItem('cn_room', roomSel.value);
-        syncUrlQuery();
-        loadInitial();
-      });
+      roomSel.addEventListener('change', () => { localStorage.setItem('cn_room', roomSel.value); syncUrlQuery(); loadInitial(); });
       fileInp.addEventListener('change', () => { fileNameEl.textContent = (fileInp.files && fileInp.files[0]) ? fileInp.files[0].name : ''; });
-
       document.querySelectorAll('[data-theme]').forEach((btn) => { btn.addEventListener('click', () => applyTheme(btn.dataset.theme)); });
 
       function buildPairingUrl() {
         const u = new URL(location.origin + location.pathname);
-        u.searchParams.set('room', roomSel.value);
-        u.searchParams.set('sync', getSyncGroup());
-        return u.toString();
+        u.searchParams.set('room', roomSel.value); u.searchParams.set('sync', getSyncGroup()); return u.toString();
       }
-
       document.getElementById('lineShareBtn').addEventListener('click', () => {
-        const draft = textInp.value.trim();
-        const pageUrl = buildPairingUrl();
+        const draft = textInp.value.trim(); const pageUrl = buildPairingUrl();
         const body = draft ? `${draft}\n${pageUrl}` : `Chromeノート: ${pageUrl}`;
         window.open('https://line.me/R/msg/text/?' + encodeURIComponent(body), '_blank', 'noopener,noreferrer');
       });
@@ -786,7 +813,6 @@
 
       document.addEventListener('visibilitychange', () => { if (!document.hidden) pollDelta(); });
       window.addEventListener('focus', () => { pollDelta(); });
-
       setInterval(pollDelta, 2000);
       loadInitial();
     }
