@@ -26,7 +26,7 @@
     .gate-btn{width:100%;border:0;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:700;background:#16a34a;color:#fff;cursor:pointer}
     .gate-btn:disabled{background:#cbd5e1;color:#64748b;cursor:not-allowed}
 
-    .app{display:flex;flex-direction:column;height:100dvh;max-width:1040px;margin:0 auto;overflow:hidden}
+    .app{display:flex;flex-direction:column;height:100dvh;max-width:1080px;margin:0 auto;overflow:hidden}
     header{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#f5f4ef;border-bottom:1px solid #dbd8cf;gap:8px;flex-wrap:wrap}
     .hleft,.right{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
     .inp,.sel{border:1px solid #c7c3b8;border-radius:8px;padding:6px 8px;font-size:12px;background:#fff;color:#111}
@@ -41,7 +41,7 @@
     .stream-bar{display:none;align-items:center;justify-content:space-between;gap:8px;background:#0f172a;color:#f8fafc;padding:8px 12px;border-radius:12px;flex-wrap:wrap}
     .stream-bar.active{display:flex}
     .stream-stage{display:flex;align-items:center;gap:10px;width:100%;justify-content:space-between;flex-wrap:wrap}
-    .stream-stage img,.stream-stage video{max-height:190px;max-width:100%;border-radius:8px;background:#000;object-fit:contain}
+    .stream-stage img{max-height:190px;max-width:100%;border-radius:8px;background:#000;object-fit:contain}
 
     .board{flex:1;min-height:0;overflow:auto;background:#7c96b4;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
     .board.glitch-demo{animation:glitchJitter .18s infinite;filter:contrast(1.4) hue-rotate(25deg)}
@@ -105,12 +105,15 @@
     <header>
       <div class="hleft">
         <strong>Chromeノート</strong>
-        <input id="nameInp" class="inp" style="width:96px" aria-label="名前" />
+        <input id="nameInp" class="inp" style="width:92px" aria-label="名前" />
         <select id="roomSel" class="sel" aria-label="ルーム">
           <option value="main">メイン</option>
           <option value="sub">サブ</option>
           <option value="secret">秘密</option>
+          <option value="wifi-local">Wi-Fi共通</option>
         </select>
+        <input id="lanWsInp" class="inp" style="width:170px" placeholder="ws://192.168.x.x:8787" aria-label="LAN同期WS" />
+        <button id="lanConnectBtn" class="btn" type="button">LAN接続</button>
         <button class="btn active" data-theme="">標準</button>
         <button class="btn" data-theme="theme-retro">レトロ</button>
         <button class="btn" data-theme="theme-neon">ネオン</button>
@@ -232,6 +235,8 @@
       const statusEl = document.getElementById('status');
       const nameInp = document.getElementById('nameInp');
       const roomSel = document.getElementById('roomSel');
+      const lanWsInp = document.getElementById('lanWsInp');
+      const lanConnectBtn = document.getElementById('lanConnectBtn');
       const textInp = document.getElementById('textInp');
       const mediaUrlInp = document.getElementById('mediaUrlInp');
       const fileInp = document.getElementById('fileInp');
@@ -261,6 +266,7 @@
       localStorage.setItem('cn_client_id', myId);
       nameInp.value = localStorage.getItem('cn_name') || '自分';
       roomSel.value = localStorage.getItem('cn_room') || 'main';
+      lanWsInp.value = localStorage.getItem('cn_lan_ws') || '';
 
       const BTN_STORAGE_KEY = 'cn_ubuntu_buttons_v1';
       const msgElements = new Map();
@@ -271,13 +277,47 @@
       let loading = false;
       let eraserOn = false;
 
-      // 録画・配信ステート
       let recStream = null;
       let mediaRecorder = null;
       let recChunks = [];
       let liveStream = null;
       let liveTimer = null;
       let liveVideoEl = null;
+
+      let lanSocket = null;
+      function connectLan(url) {
+        if (lanSocket) { try { lanSocket.close(); } catch {} lanSocket = null; }
+        const target = (url || '').trim();
+        localStorage.setItem('cn_lan_ws', target);
+        if (!target) { lanConnectBtn.classList.remove('active'); return; }
+        try {
+          lanSocket = new WebSocket(target);
+          lanSocket.onopen = () => {
+            lanConnectBtn.classList.add('active');
+            statusEl.textContent = 'LAN同期: 接続OK';
+          };
+          lanSocket.onmessage = async (ev) => {
+            try {
+              const row = JSON.parse(ev.data);
+              await applyRow(row, false);
+            } catch {}
+          };
+          lanSocket.onclose = () => {
+            lanConnectBtn.classList.remove('active');
+            statusEl.textContent = 'LAN同期: 切断';
+          };
+        } catch {
+          statusEl.textContent = 'LAN同期: 接続失敗';
+        }
+      }
+      lanConnectBtn.addEventListener('click', () => connectLan(lanWsInp.value));
+      if (lanWsInp.value.trim()) connectLan(lanWsInp.value.trim());
+
+      function broadcastLan(row) {
+        if (lanSocket && lanSocket.readyState === WebSocket.OPEN) {
+          lanSocket.send(JSON.stringify(row));
+        }
+      }
 
       function clearCanvasLocal() {
         rtCtx.save();
@@ -335,10 +375,9 @@
 
       async function sendCmd(op, extra = {}) {
         const who = nameInp.value.trim() || '自分';
-        const { error } = await supabase.from('commands').insert([{
-          who,
-          payload: { op, room: roomSel.value, sender_id: myId, ...extra }
-        }]);
+        const row = { who, payload: { op, room: roomSel.value, sender_id: myId, ...extra } };
+        broadcastLan(row);
+        const { error } = await supabase.from('commands').insert([row]);
         if (error) throw new Error('送信エラー: ' + error.message);
       }
 
