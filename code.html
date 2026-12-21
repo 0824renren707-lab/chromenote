@@ -1,0 +1,116 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chromeノート</title><style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#eceae3;font-family:sans-serif;color:#111}
+.app{display:flex;flex-direction:column;height:100dvh;max-width:1040px;margin:0 auto;overflow:hidden}
+header{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#f5f4ef;border-bottom:1px solid #dbd8cf;gap:8px;flex-wrap:wrap}
+.hleft,.hright{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.btn{border:1px solid #c7c3b8;border-radius:10px;padding:7px 11px;font-weight:700;font-size:13px;cursor:pointer;line-height:1;background:#efeee9;color:#111}
+.active{outline:2px solid #2563eb}
+main{flex:1;min-height:0;padding:8px;display:flex;flex-direction:column}
+.card{flex:1;min-height:0;background:#fff;border-radius:14px;padding:8px;display:flex;flex-direction:column;overflow:hidden}
+.board{flex:1;min-height:0;overflow:auto;background:#7c96b4;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+body.theme-retro .board{background:#0b1912;color:#7ef9a9}
+body.theme-retro .b{background:#12291e;color:#9effbf;border:1px solid #2b6e49}
+body.theme-neon .board{background:radial-gradient(circle at top,#2a124a,#090d1f 70%)}
+body.theme-neon .b{background:#171c36;color:#e0f2fe;border:1px solid #38bdf8}
+body.theme-paper .board{background:#d9cbb8}
+body.theme-paper .b{background:#fbf7ef;color:#2c241b;border:1px solid #c7b8a3}
+.msg{max-width:86%;align-self:flex-start}
+.msg.mine{align-self:flex-end;text-align:right}
+.meta{font-size:12px;color:#eef3f8;margin-bottom:3px}
+.b{display:inline-block;background:#fff;color:#111;padding:10px 15px;border-radius:18px;font-size:15px;line-height:1.45;word-break:break-word}
+.msg.mine .b{background:#e7f7ec;color:#0f2918}
+.m img{width:100%;max-width:460px;max-height:54dvh;object-fit:contain;border-radius:10px;display:block;background:#fff;padding:6px}
+.draw-dock{flex:0 0 auto;margin-top:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:8px}
+.draw-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+#sc{width:100%;height:150px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;touch-action:none;display:block}
+.draw-bot{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+.bar{flex:0 0 auto;display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.bar input[type=text]{padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px}
+#who{width:96px}
+#txt{flex:1 1 160px;min-width:120px}
+.send{background:#12b859;color:#fff;border:0;border-radius:10px;padding:10px 15px;font-weight:700;font-size:14px;cursor:pointer}
+.clr{background:#fde8e8;color:#c53030;border:1px solid #f8b4b4;border-radius:10px;padding:10px 12px;font-weight:700;font-size:13px;cursor:pointer}
+.fx-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;color:#fff;padding:7px 15px;border-radius:999px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;z-index:80}
+.fx-toast.show{opacity:1}
+.fx-glitch .app{animation:gl .16s infinite}
+@keyframes gl{0%{transform:translate(0,0);filter:hue-rotate(0deg)}25%{transform:translate(-5px,2px);filter:hue-rotate(70deg)}50%{transform:translate(5px,-3px);filter:contrast(1.8)}75%{transform:translate(-3px,-2px);filter:hue-rotate(-70deg)}100%{transform:translate(0,0)}}
+.fx-freeze{display:none;position:fixed;inset:0;z-index:120;background:rgba(15,23,42,.42);align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:16px}
+.fx-freeze.open{display:flex}
+</style></head><body><div class="app">
+<header>
+  <div class="hleft"><b style="font-size:16px">Chromeノート (GitHub Pages)</b></div>
+  <div class="hright"><button class="btn" onclick="copyShare()">URLコピー</button></div>
+</header>
+<main><div class="card">
+  <div class="board" id="board"></div>
+  <div class="bar">
+    <input id="who" type="text" value="自分" placeholder="名前">
+    <input id="txt" type="text" placeholder="/draw, /glitch, /freeze, /retro..." onkeydown="if(event.key==='Enter')send()">
+    <button class="send" onclick="send()">送信</button>
+    <button class="clr" onclick="clearAll()">全消</button>
+  </div>
+</div></main>
+</div>
+<div class="fx-freeze" id="freezeEl">読み込み中...（数秒で戻ります）</div>
+<div class="fx-toast" id="toastEl"></div>
+<script>
+const KEY='gh_chromenote_items_v1';
+let items=[];
+try{items=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(_){items=[];}
+let sDraw=false,sLast=null,sEraserOn=false;
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function showToast(m){toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(toastEl._t);showToast._t=setTimeout(()=>toastEl.classList.remove('show'),1400);}
+function copyShare(){navigator.clipboard?.writeText(location.href).catch(()=>{});showToast('コピーしたよ');}
+function applyTheme(t){document.body.classList.remove('theme-retro','theme-neon','theme-paper');if(t&&t!=='default')document.body.classList.add('theme-'+t);}
+function save(){localStorage.setItem(KEY,JSON.stringify(items.slice(-200)));}
+function draw(){
+  const me=(who.value||'自分').trim();
+  board.innerHTML=items.map(x=>{
+    const mine=(x.who===me);
+    const body=x.type==='image'?`<div class="m"><img src="${x.url}"></div>`:`<div class="b">${esc(x.text)}</div>`;
+    return `<div class="msg${mine?' mine':''}"><div class="meta">${esc(x.who)}</div>${body}</div>`;
+  }).join('');
+  board.scrollTop=board.scrollHeight;
+}
+function clearAll(){items=[];save();draw();}
+function ensureDrawDock(){
+  let dock=document.getElementById('drawDock');
+  if(dock)return dock;
+  const card=document.querySelector('main .card'),bar=card.querySelector('.bar');
+  dock=document.createElement('div');dock.id='drawDock';dock.className='draw-dock';
+  dock.innerHTML=`<div class="draw-top"><b style="font-size:13px">お絵描き</b><input id="sCol" type="color" value="#111827"><input id="sSz" type="range" min="2" max="24" value="5"><button class="btn" id="sEraser" onclick="sEraserOn=!sEraserOn;this.classList.toggle('active',sEraserOn)">消しゴム</button><button class="btn" onclick="clearSCanvas()">クリア</button></div><canvas id="sc"></canvas><div class="draw-bot"><button class="btn" onclick="closeDrawDock()">閉じる</button><button class="send" onclick="sendSCanvas()">トークに送る</button></div>`;
+  card.insertBefore(dock,bar);
+  const c=document.getElementById('sc'),ctx=c.getContext('2d'),r=c.getBoundingClientRect();
+  c.width=Math.max(1,Math.floor(r.width||480));c.height=Math.max(1,Math.floor(r.height||150));
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,c.width,c.height);
+  const pos=e=>{const rect=c.getBoundingClientRect();return{x:(e.clientX-rect.left)*(c.width/rect.width),y:(e.clientY-rect.top)*(c.height/rect.height)};};
+  c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);sDraw=true;sLast=pos(e);});
+  c.addEventListener('pointermove',e=>{if(!sDraw)return;const cur=pos(e);ctx.strokeStyle=sEraserOn?'#ffffff':sCol.value;ctx.lineWidth=sEraserOn?Number(sSz.value)*3:Number(sSz.value);ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(sLast.x,sLast.y);ctx.lineTo(cur.x,cur.y);ctx.stroke();sLast=cur;});
+  c.addEventListener('pointerup',()=>{sDraw=false;sLast=null;});
+  return dock;
+}
+function closeDrawDock(){sDraw=false;sLast=null;const d=document.getElementById('drawDock');if(d)d.remove();}
+function clearSCanvas(){const c=document.getElementById('sc');if(!c)return;const ctx=c.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,c.width,c.height);}
+function sendSCanvas(){
+  const c=document.getElementById('sc');if(!c)return;
+  items.push({type:'image',who:(who.value||'自分').trim()||'自分',url:c.toDataURL('image/png')});
+  save();closeDrawDock();draw();showToast('絵を追加したよ');
+}
+function send(){
+  const raw=txt.value.trim();if(!raw)return;txt.value='';
+  const me=(who.value||'自分').trim()||'自分';
+  if(raw==='/draw'){ensureDrawDock();showToast('お絵描きを生成したよ');return;}
+  if(raw==='/draw_close'){closeDrawDock();showToast('閉じたよ');return;}
+  if(raw==='/glitch'||raw==='/fx_self'){document.body.classList.add('fx-glitch');setTimeout(()=>document.body.classList.remove('fx-glitch'),1600);return;}
+  if(raw==='/freeze'){freezeEl.classList.add('open');setTimeout(()=>freezeEl.classList.remove('open'),3500);return;}
+  if(raw==='/retro'){applyTheme('retro');return;}
+  if(raw==='/neon'){applyTheme('neon');return;}
+  if(raw==='/paper'){applyTheme('paper');return;}
+  if(raw==='/reset'){applyTheme('default');return;}
+  items.push({type:'text',who:me,text:raw});save();draw();
+}
+draw();
+</script></body></html>
