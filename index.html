@@ -243,10 +243,10 @@
     .rec-msg.me{background:#a6e37d;align-self:flex-end}
 
     #blackoutLayer{position:fixed;inset:0;z-index:9999;background:#000;display:none}
-    #pollBadge{position:fixed;top:64px;right:18px;z-index:1500;background:rgba(15,23,42,.94);color:#fff;padding:10px 12px;border-radius:12px;font-size:11px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.32);min-width:190px;max-width:240px;cursor:pointer}
+    #pollBadge{position:fixed;bottom:118px;right:18px;z-index:45;background:rgba(15,23,42,.94);color:#fff;padding:10px 12px;border-radius:12px;font-size:11px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.32);min-width:215px;max-width:260px;cursor:pointer}
     body:has(#splashScreen:not(.fade-out):not(.hidden)) #pollBadge{display:none}
     #pollBadge .poll-quick-row{display:flex;gap:6px;margin-top:6px}
-    #pollBadge .poll-quick-btn{flex:1;border:0;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:700;cursor:pointer;background:#2563eb;color:#fff}
+    #pollBadge .poll-quick-btn{flex:1;border:0;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:700;cursor:pointer;background:#2563eb;color:#fff;white-space:nowrap}
     #pollBadge .poll-quick-btn.no{background:#475569}
     #pollBadge .poll-quick-btn.create{background:#16a34a}
     .poll-create-box{margin-top:12px;padding-top:12px;border-top:1px solid #e2e8f0;text-align:left;display:flex;flex-direction:column;gap:6px}
@@ -574,7 +574,7 @@
 
     const myId = localStorage.getItem('cn_client_id') || crypto.randomUUID();
     localStorage.setItem('cn_client_id', myId);
-    const getSyncGroup = () => (bootQs.get('sync') || localStorage.getItem('cn_sync_group') || 'ren-shared').trim();
+    const getSyncGroup = () => (bootQs.get('sync') || localStorage.getItem('cn_sync_group') || 'my-sync-01').trim();
     const getRoom = () => bootQs.get('room') || localStorage.getItem('cn_room') || 'main';
 
     async function insertCmd(who, op, extra = {}) {
@@ -627,12 +627,16 @@
     loadMemberCache();
 
     async function loadDirectory() {
-      const { data: authRows } = await supabase
+      const { data: authRows, error: authErr } = await supabase
         .from('commands')
         .select('*')
         .in('payload->>op', ['user_register', 'user_login', 'user_ban', 'user_unban', 'report_user', 'block_user', 'pw_recovery_msg'])
         .order('id', { ascending: true })
         .limit(5000);
+      if (authErr) {
+        console.error('loadDirectory error:', authErr);
+        return;
+      }
 
       accounts.clear(); reports.length = 0; blocks.length = 0; recoveryMsgs.length = 0; bannedNames.clear();
       for (const row of (authRows || [])) {
@@ -1403,7 +1407,7 @@
       } catch (err) { alert('配信開始失敗: ' + err.message); }
     });
 
-    const shareUrl = () => { const u = new URL(location.href); u.searchParams.set('sync', getSyncGroup()); u.searchParams.set('room', getRoom()); return u.toString(); };
+    const shareUrl = () => { const u = new URL(location.href); u.searchParams.set('room', getRoom()); u.searchParams.set('sync', getSyncGroup()); u.searchParams.set('v', '4'); return u.toString(); };
     document.getElementById('lineShareBtn').addEventListener('click', () => {
       const text = encodeURIComponent('renダイストークに参加しよう！ ' + shareUrl());
       window.open('https://line.me/R/msg/text/?' + text, '_blank', 'noopener');
