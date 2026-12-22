@@ -4,852 +4,765 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <title>Chromeノート</title>
+  <link rel="icon" type="image/png" href="./Gemini_Generated_Image_58a9903c3be4f79c.png?v=5" />
+  <link rel="apple-touch-icon" href="./Gemini_Generated_Image_58a9903c3be4f79c.png?v=5" />
   <style>
-    :root {
-      --bg: #0f172a;
-      --panel: rgba(15, 23, 42, 0.88);
-      --border: rgba(148, 163, 184, 0.25);
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #3b82f6;
-      --danger: #ef4444;
-    }
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      overflow: hidden;
-    }
+    *{box-sizing:border-box}
+    html,body{margin:0;height:100%;background:#ECEAE3;font-family:sans-serif;color:#111}
+    .hidden{display:none!important}
 
-    /* 背景動画レイヤー */
-    #talkBgVideo {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      z-index: 0;
-      display: none;
-      background: #000;
-    }
-    #talkBgVideo.active { display: block; }
+    .gate-wrap{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px}
+    .gate-card{width:100%;max-width:400px;background:#fff;border:1px solid #d5d2c8;border-radius:14px;padding:24px;box-shadow:0 10px 28px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:14px}
+    .gate-card h1{margin:0;font-size:18px}
+    .gate-sub{margin:0;font-size:13px;color:#555;line-height:1.5}
+    .captcha-box{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #cbd5e1;background:#f8fafc;border-radius:10px;padding:14px 16px;cursor:pointer;user-select:none}
+    .captcha-left{display:flex;align-items:center;gap:12px}
+    .chk{width:28px;height:28px;border:2px solid #94a3b8;border-radius:4px;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;flex-shrink:0}
+    .chk.loading{border-color:transparent;border-top-color:#2563eb;border-right-color:#2563eb;border-radius:50%;animation:spin .8s linear infinite}
+    .chk.done{background:#16a34a;border-color:#16a34a}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .captcha-badge{font-size:10px;color:#64748b;text-align:right;line-height:1.25}
+    .gate-msg{min-height:18px;font-size:12px;color:#15803d}
+    .gate-btn{width:100%;border:0;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:700;background:#16a34a;color:#fff;cursor:pointer}
+    .gate-btn:disabled{background:#cbd5e1;color:#64748b;cursor:not-allowed}
 
-    /* 自動再生ブロック時の音声ONボタン */
-    #audioGateBtn {
-      position: fixed;
-      right: 16px;
-      bottom: 84px;
-      z-index: 950;
-      display: none;
-      background: #f59e0b;
-      color: #111827;
-      border: none;
-      border-radius: 999px;
-      padding: 10px 16px;
-      font-weight: 800;
-      font-size: 13px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
-      cursor: pointer;
-    }
-    #audioGateBtn.show { display: inline-flex; align-items: center; gap: 6px; }
+    .app{display:flex;flex-direction:column;height:100dvh;max-width:1120px;margin:0 auto;overflow:hidden}
+    header{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#f5f4ef;border-bottom:1px solid #dbd8cf;gap:8px;flex-wrap:wrap}
+    .hleft,.right{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .inp,.sel{border:1px solid #c7c3b8;border-radius:8px;padding:6px 8px;font-size:12px;background:#fff;color:#111}
+    .btn{border:1px solid #c7c3b8;border-radius:10px;padding:6px 10px;font-weight:700;font-size:12px;cursor:pointer;line-height:1;background:#efeee9;color:#111}
+    .btn.active{outline:2px solid #2563eb;background:#dbeafe}
+    .btn.danger{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
+    .btn.live{background:#dc2626;color:#fff;border-color:#b91c1c}
+    .btn.mini{padding:3px 7px;font-size:11px;border-radius:7px;opacity:.88}
+    main{flex:1;min-height:0;padding:8px;display:flex;flex-direction:column}
+    .card{position:relative;flex:1;min-height:0;background:#fff;border-radius:14px;padding:8px;display:flex;flex-direction:column;overflow:hidden;gap:8px}
+    .card > :not(#talkBgVideo){position:relative;z-index:1}
 
-    /* メインレイアウト */
-    #app {
-      position: relative;
-      z-index: 1;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      background: rgba(15, 23, 42, 0.45);
+    #talkBgVideo{
+      position:absolute;inset:0;width:100%;height:100%;
+      object-fit:cover;z-index:0;display:none;pointer-events:none;border-radius:14px;
     }
+    #talkBgVideo.active{display:block}
+    .card.video-bg-active .board{background:rgba(15,23,42,.32)!important}
+    .card.video-bg-active .composer{background:rgba(255,255,255,.88);padding:6px;border-radius:12px}
 
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 10px 12px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      backdrop-filter: blur(8px);
-      padding-right: 195px; /* 右上の投票バッジと被らないように余白 */
+    .sound-gate{
+      position:absolute;right:18px;bottom:76px;z-index:20;
+      display:none;align-items:center;gap:8px;
+      background:#dc2626;color:#fff;border:0;border-radius:999px;
+      padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer;
+      box-shadow:0 8px 24px rgba(0,0,0,.35);
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 800;
-      font-size: 15px;
-    }
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-    select, input[type="text"], button, .btn {
-      font: inherit;
-      font-size: 13px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: rgba(30, 41, 59, 0.9);
-      color: var(--text);
-      padding: 6px 10px;
-    }
-    button, .btn {
-      cursor: pointer;
-      font-weight: 600;
-    }
-    button:hover, .btn:hover { background: rgba(51, 65, 85, 0.95); }
-    .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-    .btn-primary:hover { filter: brightness(1.08); }
+    .sound-gate.show{display:flex}
 
-    #rtStatus {
-      font-size: 11px;
-      color: var(--muted);
-      padding: 2px 8px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-    }
+    .stream-bar{display:none;align-items:center;justify-content:space-between;gap:8px;background:#0f172a;color:#f8fafc;padding:8px 12px;border-radius:12px;flex-wrap:wrap}
+    .stream-bar.active{display:flex}
+    .stream-stage{display:flex;align-items:center;gap:10px;width:100%;justify-content:space-between;flex-wrap:wrap}
+    .stream-stage img{max-height:190px;max-width:100%;border-radius:8px;background:#000;object-fit:contain}
 
-    /* チャット / ノート一覧 */
-    main {
-      flex: 1;
-      overflow-y: auto;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+    .board{flex:1;min-height:0;overflow:auto;background:#7c96b4;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+    .board.glitch-demo{animation:glitchJitter .18s infinite;filter:contrast(1.4) hue-rotate(25deg)}
+    @keyframes glitchJitter{
+      0%{transform:translate(0,0)}
+      25%{transform:translate(-3px,1px)}
+      50%{transform:translate(3px,-2px)}
+      75%{transform:translate(-2px,-1px)}
+      100%{transform:translate(0,0)}
     }
-    .msg {
-      max-width: min(760px, 92%);
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-      backdrop-filter: blur(6px);
-      word-break: break-word;
-      white-space: pre-wrap;
-    }
-    .msg.me {
-      align-self: flex-end;
-      border-color: rgba(59, 130, 246, 0.6);
-      background: rgba(30, 58, 138, 0.72);
-    }
-    .msg-meta {
-      font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    .msg a { color: #93c5fd; }
+    .msg{max-width:85%;align-self:flex-start;display:flex;flex-direction:column;gap:2px}
+    .msg.me{align-self:flex-end;align-items:flex-end}
+    .meta-row{display:flex;align-items:center;gap:6px;padding:0 4px}
+    .meta{font-size:11px;color:#eef3f8}
+    .b{display:inline-block;padding:10px 14px;border-radius:16px;background:#fff;color:#111;word-break:break-word;white-space:pre-wrap;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+    .msg.me .b{background:#a6e37d;color:#111}
+    .b img,.b video{display:block;max-width:min(360px,70vw);max-height:360px;border-radius:10px;margin-top:6px;object-fit:contain;background:#000}
+    .composer{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+    .composer input[type="text"]{flex:1;min-width:180px;border:1px solid #c7c3b8;border-radius:10px;padding:9px 12px;font-size:14px}
+    .send{background:#16a34a;color:#fff;border-color:#15803d}
+    .line-btn{background:#06c755;color:#fff;border-color:#05a847}
+    .status{font-size:12px;color:#444;padding:2px 4px}
 
-    /* 入力フォーム */
-    footer {
-      padding: 10px 12px;
-      background: var(--panel);
-      border-top: 1px solid var(--border);
-      backdrop-filter: blur(8px);
-    }
-    #noteForm {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-    #textInp {
-      flex: 1;
-      min-width: 0;
-      padding: 10px 12px;
-    }
+    .canvas-modal{position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.65);display:none;flex-direction:column;padding:12px;gap:8px}
+    .canvas-modal.open{display:flex}
+    .canvas-bar{display:flex;align-items:center;gap:8px;background:#f5f4ef;padding:8px 12px;border-radius:12px;flex-wrap:wrap}
+    .canvas-stage{position:relative;flex:1;min-height:0;background:#fff;border-radius:12px;overflow:hidden}
+    .canvas-stage canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 
-    /* 絵キャンバスモーダル */
-    #canvasModal {
-      position: fixed;
-      inset: 0;
-      z-index: 900;
-      background: rgba(0, 0, 0, 0.75);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 12px;
-    }
-    #canvasModal.open { display: flex; }
-    #canvasWrap {
-      width: min(920px, 100%);
-      height: min(680px, 92vh);
-      background: #1e293b;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    #canvasBar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 10px;
-      background: #0f172a;
-      border-bottom: 1px solid var(--border);
-    }
-    #drawCanvas {
-      flex: 1;
-      width: 100%;
-      background: #ffffff;
-      touch-action: none;
-      cursor: crosshair;
-    }
+    #blackoutLayer{position:fixed;inset:0;z-index:9999;background:#000;display:none}
 
-    /* 右上の投票結果バッジ */
-    #pollBadge {
-      position: fixed;
-      top: 10px;
-      right: 10px;
-      z-index: 980;
-      background: rgba(15, 23, 42, 0.92);
-      color: #fff;
-      padding: 8px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      font-size: 11px;
-      line-height: 1.45;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
-      backdrop-filter: blur(6px);
-      min-width: 165px;
-    }
-    #pollBadge .poll-title { font-weight: 700; margin-bottom: 2px; }
-    #pollBadge .poll-exp { opacity: 0.75; margin-top: 2px; }
-
-    /* 入室時の投票モーダル（はい / いいえ） */
-    #pollModal, #pollResultModal {
-      position: fixed;
-      inset: 0;
-      z-index: 1000;
-      background: rgba(0,0,0,0.6);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    #pollModal.open, #pollResultModal.open { display: flex; }
-    .poll-card {
-      background: #fff;
-      color: #111827;
-      width: min(360px, 100%);
-      border-radius: 16px;
-      padding: 20px;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
-      text-align: center;
-    }
-    .poll-card h3 { margin: 0 0 8px; font-size: 18px; }
-    .poll-card p { margin: 0 0 14px; font-size: 13px; color: #4b5563; }
-    .poll-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .poll-btns button {
-      padding: 11px 12px;
-      border-radius: 10px;
-      border: 1px solid #d1d5db;
-      background: #f9fafb;
-      color: #111827;
-      font-weight: 700;
-      font-size: 15px;
-    }
-    .poll-btns button:hover { background: #e5e7eb; }
-
-    /* Ubuntu タイマー表示 */
-    #cnTimerBox {
-      position: fixed;
-      bottom: 84px;
-      left: 16px;
-      z-index: 950;
-      background: rgba(17, 24, 39, 0.92);
-      color: #fff;
-      padding: 10px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      font-size: 14px;
-      font-weight: 700;
-      display: none;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
-    }
-
-    @media (max-width: 640px) {
-      header { padding-right: 12px; }
-      #pollBadge { top: auto; bottom: 78px; right: 10px; min-width: 145px; }
-    }
+    body.theme-retro .board{background:#0b192c;color:#7ef9a9}
+    body.theme-retro .b{background:#12291e;color:#9effbf;border:1px solid #2b6e49}
+    body.theme-retro .msg.me .b{background:#1d4a36;color:#d6ffe4}
+    body.theme-neon .board{background:radial-gradient(circle at top,#2a124a,#090d1f 70%)}
+    body.theme-neon .b{background:#171c36;color:#e0f2fe;border:1px solid #38bdf8}
+    body.theme-neon .msg.me .b{background:#3b1d6e;color:#fdf4ff;border:1px solid #e879f9}
+    body.theme-paper .board{background:#d9cbb8}
+    body.theme-paper .b{background:#FBF7EF;color:#2c241b;border:1px solid #c7b8a3}
+    body.theme-paper .msg.me .b{background:#e7dfc8;color:#2c241b}
   </style>
 </head>
 <body>
-  <!-- 背景動画 -->
-  <video id="talkBgVideo" playsinline loop muted></video>
-  <button id="audioGateBtn" type="button">🔊 Audio ON</button>
-
-  <div id="app">
-    <header>
-      <div class="brand">
-        <span>📝 Chromeノート</span>
-        <span id="rtStatus">接続準備中...</span>
+  <div id="robotGate" class="gate-wrap">
+    <div class="gate-card">
+      <h1>Chromeノート 認証</h1>
+      <p class="gate-sub">ログイン不要で使えるよ。下のチェックを押して判定が終わったら進んでね。</p>
+      <div id="captchaBox" class="captcha-box" role="button" tabindex="0" aria-label="私はロボットではありません">
+        <div class="captcha-left">
+          <div id="captchaChk" class="chk"></div>
+          <span id="captchaLabel" style="font-size:14px;font-weight:700">私はロボットではありません</span>
+        </div>
+        <div class="captcha-badge">簡易認証<br>チェック判定</div>
       </div>
-      <div class="controls">
-        <select id="roomSel" title="Room">
-          <option value="main">main</option>
-          <option value="sub">sub</option>
-          <option value="work">work</option>
+      <div id="gateMsg" class="gate-msg"></div>
+      <button id="enterAppBtn" class="gate-btn" disabled>Chromeノートを開く</button>
+    </div>
+  </div>
+
+  <div id="app" class="app hidden">
+    <header>
+      <div class="hleft">
+        <strong>Chromeノート</strong>
+        <input id="nameInp" class="inp" style="width:88px" aria-label="名前" />
+        <input id="syncInp" class="inp" style="width:136px" placeholder="同期キー(自分専用)" aria-label="同期キー" />
+        <select id="roomSel" class="sel" aria-label="ルーム">
+          <option value="main">メイン</option>
+          <option value="sub">サブ</option>
+          <option value="secret">秘密</option>
+          <option value="wifi-local">Wi-Fi共通</option>
         </select>
-        <input id="syncInp" type="text" placeholder="sync key" style="width:120px" title="sync_group" />
-        <button id="copyUrlBtn" type="button">リンクコピー</button>
-        <button id="openCanvasBtn" class="btn-primary" type="button">絵キャンバス</button>
+        <input id="lanWsInp" class="inp" style="width:155px" placeholder="ws://192.168.x.x:8787" aria-label="LAN同期WS" />
+        <button id="lanConnectBtn" class="btn" type="button">LAN接続</button>
+        <button class="btn active" data-theme="">標準</button>
+        <button class="btn" data-theme="theme-retro">レトロ</button>
+        <button class="btn" data-theme="theme-neon">ネオン</button>
+        <button class="btn" data-theme="theme-paper">ペーパー</button>
+      </div>
+      <div class="right" id="headerRight">
+        <div id="dynamicBtns" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+        <button id="bgOffBtn" class="btn" type="button">背景動画停止</button>
+        <button id="snapBtn" class="btn" type="button">スクショ</button>
+        <button id="recBtn" class="btn" type="button">録画開始</button>
+        <button id="liveBtn" class="btn live" type="button">配信開始</button>
+        <button id="lineShareBtn" class="btn line-btn" type="button">LINEで送る</button>
+        <button id="copyUrlBtn" class="btn" type="button">ペアリングリンクコピー</button>
+        <button id="syncNowBtn" class="btn" type="button">再同期</button>
+        <button id="clearBtn" class="btn" type="button">表示クリア</button>
+        <button id="wipeAllBtn" class="btn danger" type="button">全消し</button>
+        <span id="status" class="status">接続中...</span>
       </div>
     </header>
+    <main>
+      <div class="card" id="talkCard">
+        <video id="talkBgVideo" playsinline loop preload="auto"></video>
+        <button id="soundGateBtn" class="sound-gate" type="button">🔊 タップして音声ON</button>
 
-    <main id="stream"></main>
-
-    <footer>
-      <form id="noteForm" autocomplete="off">
-        <input id="textInp" type="text" placeholder="メモ・メッセージを入力（canvas / お絵かき でもキャンバス起動）" />
-        <button class="btn-primary" type="submit">送信</button>
-      </form>
-    </footer>
-  </div>
-
-  <!-- 絵キャンバスモーダル -->
-  <div id="canvasModal">
-    <div id="canvasWrap">
-      <div id="canvasBar">
-        <button type="button" data-color="#111111">黒</button>
-        <button type="button" data-color="#ef4444">赤</button>
-        <button type="button" data-color="#2563eb">青</button>
-        <button type="button" data-color="#16a34a">緑</button>
-        <button type="button" data-color="#eab308">黄</button>
-        <button type="button" id="eraserBtn">消しゴム</button>
-        <label style="font-size:12px;display:flex;align-items:center;gap:4px;">
-          太さ <input id="sizeInp" type="range" min="2" max="28" value="5" />
-        </label>
-        <button type="button" id="clearCanvasBtn" style="background:var(--danger);border-color:var(--danger);">全消去</button>
-        <button type="button" id="closeCanvasBtn" style="margin-left:auto;">閉じる</button>
+        <div id="streamBar" class="stream-bar">
+          <div class="stream-stage">
+            <div>
+              <strong id="streamTitle">ライブ配信中</strong>
+              <span id="streamMeta" class="status" style="color:#cbd5e1">待機中</span>
+            </div>
+            <img id="streamFrame" alt="配信フレーム" />
+            <button id="streamHideBtn" class="btn" type="button">配信バー隠す</button>
+          </div>
+        </div>
+        <div id="board" class="board"></div>
+        <form id="form" class="composer">
+          <input id="textInp" type="text" placeholder="メッセージを入力" aria-label="メッセージ" />
+          <input id="mediaUrlInp" class="inp" style="width:200px" placeholder="動画URL (.mp4)" aria-label="メディアURL" />
+          <label class="btn" style="cursor:pointer">
+            動画/画像選択
+            <input id="fileInp" type="file" accept="image/*,video/*" hidden />
+          </label>
+          <span id="fileName" class="status"></span>
+          <button type="submit" class="btn send">送信</button>
+        </form>
       </div>
-      <canvas id="drawCanvas" width="900" height="580"></canvas>
+    </main>
+  </div>
+
+  <div id="canvasModal" class="canvas-modal" role="dialog" aria-label="リアルタイムキャンバス">
+    <div class="canvas-bar">
+      <strong>リアルタイム キャンバス</strong>
+      <input id="rtColor" type="color" value="#111111" />
+      <select id="rtSize" class="sel">
+        <option value="2">細</option>
+        <option value="5" selected>中</option>
+        <option value="12">太</option>
+      </select>
+      <button id="rtEraser" class="btn" type="button">消しゴム</button>
+      <button id="rtClear" class="btn danger" type="button">全員消去</button>
+      <button id="rtSendImg" class="btn send" type="button">チャットに送信</button>
+      <button id="rtClose" class="btn" type="button">閉じる</button>
+      <span id="rtStatus" class="status">Ubuntu連携待機中</span>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="rtCanvas" width="1200" height="800"></canvas>
     </div>
   </div>
 
-  <!-- 右上の現在の投票結果 -->
-  <div id="pollBadge">
-    <div class="poll-title">📊 このサイト面白いですか？</div>
-    <div id="pollStats">読み込み中...</div>
-    <div id="pollExpire" class="poll-exp"></div>
-  </div>
+  <div id="blackoutLayer"></div>
 
-  <!-- 投票モーダル（はい / いいえ） -->
-  <div id="pollModal">
-    <div class="poll-card">
-      <h3>このサイト面白いですか？</h3>
-      <p>有効期限：開始から1日（24時間）</p>
-      <div class="poll-btns">
-        <button type="button" data-vote="yes">はい</button>
-        <button type="button" data-vote="no">いいえ</button>
-      </div>
-      <button type="button" id="pollCloseBtn" style="margin-top:12px;background:none;border:none;color:#6b7280;font-size:12px;">閉じる</button>
-    </div>
-  </div>
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-  <!-- 有効期限切れの結果ポップアップ（5秒で自動消去） -->
-  <div id="pollResultModal">
-    <div class="poll-card">
-      <h3>投票結果</h3>
-      <p>有効期限が切れました。投票結果はこうでした！</p>
-      <div id="pollFinalStats" style="font-size:15px;font-weight:700;line-height:1.8;margin-bottom:10px;"></div>
-      <div style="font-size:11px;color:#6b7280;">5秒後に自動で消えます</div>
-      <button type="button" id="pollResultCloseBtn" style="margin-top:10px;background:#f3f4f6;color:#111827;border:1px solid #d1d5db;">閉じる</button>
-    </div>
-  </div>
+    const SUPABASE_URL = 'https://akhkfrsxjnjhquvssylb.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_n3PZW3oH6eGwu5vVRiGk8g_cgxnF7Al';
+    const BUCKET = 'chromenote-media';
 
-  <!-- Ubuntu タイマー表示 -->
-  <div id="cnTimerBox"></div>
+    const robotGate = document.getElementById('robotGate');
+    const appEl = document.getElementById('app');
+    const captchaBox = document.getElementById('captchaBox');
+    const captchaChk = document.getElementById('captchaChk');
+    const captchaLabel = document.getElementById('captchaLabel');
+    const gateMsg = document.getElementById('gateMsg');
+    const enterAppBtn = document.getElementById('enterAppBtn');
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>
-    // ===== Supabase 設定（自分のプロジェクトの値に置き換えてね） =====
-    const SUPABASE_URL = 'https://YOUR_PROJECT.supabase.co';
-    const SUPABASE_ANON_KEY = 'YOUR_ANON_KEY';
+    let verified = sessionStorage.getItem('cn_robot_ok') === '1';
+    let checking = false;
+    let appBooted = false;
 
-    const urlParams = new URLSearchParams(location.search);
-    const roomSel = document.getElementById('roomSel');
-    const syncInp = document.getElementById('syncInp');
-    const rtStatus = document.getElementById('rtStatus');
-    const stream = document.getElementById('stream');
-    const form = document.getElementById('noteForm');
-    const textInp = document.getElementById('textInp');
-    const bgVideo = document.getElementById('talkBgVideo');
-    const audioGateBtn = document.getElementById('audioGateBtn');
+    function openApp() {
+      robotGate.classList.add('hidden');
+      appEl.classList.remove('hidden');
+      if (!appBooted) { appBooted = true; bootChromeNote(); }
+    }
 
-    const senderId = localStorage.getItem('cn_sender_id') || ('web-' + Math.random().toString(36).slice(2, 8));
-    localStorage.setItem('cn_sender_id', senderId);
+    function runRobotCheck() {
+      if (verified || checking) return;
+      checking = true;
+      captchaChk.className = 'chk loading';
+      captchaLabel.textContent = '判定中...';
+      gateMsg.textContent = 'ブラウザの動作を確認しています';
+      setTimeout(() => {
+        checking = false; verified = true;
+        sessionStorage.setItem('cn_robot_ok', '1');
+        captchaChk.className = 'chk done'; captchaChk.textContent = '✓';
+        captchaLabel.textContent = '確認完了';
+        gateMsg.textContent = '判定OK！ボタンを押して進んでね。';
+        enterAppBtn.disabled = false;
+      }, 750);
+    }
 
-    // URLパラメータ反映
-    if (urlParams.get('room')) {
-      const r = urlParams.get('room');
-      if (![...roomSel.options].some(o => o.value === r)) {
-        const opt = document.createElement('option');
-        opt.value = r; opt.textContent = r;
-        roomSel.appendChild(opt);
+    captchaBox.addEventListener('click', runRobotCheck);
+    captchaBox.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); runRobotCheck(); } });
+    enterAppBtn.addEventListener('click', () => { if (verified) openApp(); });
+    if (verified) {
+      captchaChk.className = 'chk done'; captchaChk.textContent = '✓';
+      captchaLabel.textContent = '確認完了'; enterAppBtn.disabled = false; openApp();
+    }
+
+    function bootChromeNote() {
+      const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+      const board = document.getElementById('board');
+      const statusEl = document.getElementById('status');
+      const nameInp = document.getElementById('nameInp');
+      const syncInp = document.getElementById('syncInp');
+      const roomSel = document.getElementById('roomSel');
+      const lanWsInp = document.getElementById('lanWsInp');
+      const lanConnectBtn = document.getElementById('lanConnectBtn');
+      const textInp = document.getElementById('textInp');
+      const mediaUrlInp = document.getElementById('mediaUrlInp');
+      const fileInp = document.getElementById('fileInp');
+      const fileNameEl = document.getElementById('fileName');
+      const form = document.getElementById('form');
+      const dynamicBtns = document.getElementById('dynamicBtns');
+      const blackoutLayer = document.getElementById('blackoutLayer');
+
+      const talkCard = document.getElementById('talkCard');
+      const talkBgVideo = document.getElementById('talkBgVideo');
+      const soundGateBtn = document.getElementById('soundGateBtn');
+      const bgOffBtn = document.getElementById('bgOffBtn');
+
+      const snapBtn = document.getElementById('snapBtn');
+      const recBtn = document.getElementById('recBtn');
+      const liveBtn = document.getElementById('liveBtn');
+      const streamBar = document.getElementById('streamBar');
+      const streamTitle = document.getElementById('streamTitle');
+      const streamMeta = document.getElementById('streamMeta');
+      const streamFrame = document.getElementById('streamFrame');
+      const streamHideBtn = document.getElementById('streamHideBtn');
+
+      const canvasModal = document.getElementById('canvasModal');
+      const rtCanvas = document.getElementById('rtCanvas');
+      const rtCtx = rtCanvas.getContext('2d');
+      const rtColor = document.getElementById('rtColor');
+      const rtSize = document.getElementById('rtSize');
+      const rtEraser = document.getElementById('rtEraser');
+      const rtStatus = document.getElementById('rtStatus');
+
+      const myId = localStorage.getItem('cn_client_id') || crypto.randomUUID();
+      localStorage.setItem('cn_client_id', myId);
+      nameInp.value = localStorage.getItem('cn_name') || '自分';
+
+      const qs = new URLSearchParams(location.search);
+      const savedSync = localStorage.getItem('cn_sync_group') || ('my-' + myId.slice(0, 8));
+      const initialSync = (qs.get('sync') || savedSync).trim() || ('my-' + myId.slice(0, 8));
+      syncInp.value = initialSync;
+      localStorage.setItem('cn_sync_group', initialSync);
+
+      const initialRoom = qs.get('room') || localStorage.getItem('cn_room') || 'main';
+      roomSel.value = [...roomSel.options].some((o) => o.value === initialRoom) ? initialRoom : 'main';
+      localStorage.setItem('cn_room', roomSel.value);
+      lanWsInp.value = localStorage.getItem('cn_lan_ws') || '';
+
+      function syncUrlQuery() {
+        const u = new URL(location.href);
+        u.searchParams.set('room', roomSel.value);
+        u.searchParams.set('sync', syncInp.value.trim() || initialSync);
+        history.replaceState(null, '', u.toString());
       }
-      roomSel.value = r;
-    }
-    syncInp.value = urlParams.get('sync') || localStorage.getItem('cn_sync_group') || 'my-sync-01';
+      syncUrlQuery();
 
-    function getSyncGroup() {
-      return (syncInp.value || 'my-sync-01').trim();
-    }
+      const BTN_STORAGE_KEY = 'cn_ubuntu_buttons_v1';
+      const msgElements = new Map();
+      const deletedTargets = new Set();
+      const seenIds = new Set();
+      const seenMsgKeys = new Set();
+      let maxRowId = 0, lastClearId = 0, loading = false, eraserOn = false;
+      let pendingBgUrl = localStorage.getItem('cn_bg_video_url') || '';
 
-    function buildPairingUrl() {
-      const u = new URL(location.href);
-      u.search = '';
-      u.searchParams.set('room', roomSel.value);
-      u.searchParams.set('sync', getSyncGroup());
-      return u.toString();
-    }
+      let recStream = null, mediaRecorder = null, recChunks = [];
+      let liveStream = null, liveTimer = null, liveVideoEl = null;
 
-    roomSel.addEventListener('change', () => {
-      location.href = buildPairingUrl();
-    });
-    syncInp.addEventListener('change', () => {
-      localStorage.setItem('cn_sync_group', getSyncGroup());
-      location.href = buildPairingUrl();
-    });
-    document.getElementById('copyUrlBtn').addEventListener('click', async () => {
-      const link = buildPairingUrl();
-      try {
-        await navigator.clipboard.writeText(link);
-        rtStatus.textContent = 'リンクをコピーしました';
-      } catch {
-        prompt('このリンクをコピーしてね:', link);
+      const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('chromenote_sync_v1') : null;
+      let lanSocket = null;
+
+      function getSyncGroup() { return (syncInp.value || '').trim() || 'default'; }
+
+      async function playTalkBgVideo(url, { broadcast = false } = {}) {
+        const target = String(url || mediaUrlInp.value || pendingBgUrl || '').trim();
+        if (!target) { statusEl.textContent = '動画URLを指定してね'; return; }
+        pendingBgUrl = target;
+        localStorage.setItem('cn_bg_video_url', target);
+
+        talkBgVideo.src = target;
+        talkBgVideo.loop = true;
+        talkBgVideo.muted = false;
+        talkBgVideo.volume = 1.0;
+        talkBgVideo.classList.add('active');
+        talkCard.classList.add('video-bg-active');
+
+        try {
+          await talkBgVideo.play();
+          soundGateBtn.classList.remove('show');
+          statusEl.textContent = '背景動画: 再生中（音声ON）';
+        } catch {
+          talkBgVideo.muted = true;
+          try { await talkBgVideo.play(); } catch {}
+          soundGateBtn.classList.add('show');
+          statusEl.textContent = '背景動画: 自動再生制限中（ボタンで音声ON）';
+        }
+
+        if (broadcast) await sendCmd('bg_video_play', { url: target, sound: true });
       }
-    });
 
-    // ===== Supabase 初期化 =====
-    let sb = null;
-    try {
-      if (window.supabase && SUPABASE_URL.startsWith('https://') && !SUPABASE_URL.includes('YOUR_PROJECT')) {
-        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      } else {
-        rtStatus.textContent = 'ローカル動作（Supabase未設定）';
+      function stopTalkBgVideo() {
+        talkBgVideo.pause();
+        talkBgVideo.removeAttribute('src');
+        talkBgVideo.load();
+        talkBgVideo.classList.remove('active');
+        talkCard.classList.remove('video-bg-active');
+        soundGateBtn.classList.remove('show');
+        statusEl.textContent = '背景動画: 停止';
       }
-    } catch (e) {
-      console.error('Supabase init error:', e);
-      rtStatus.textContent = 'Supabase初期化エラー';
-    }
 
-    function appendMessage(text, who = 'other', isMe = false) {
-      const div = document.createElement('div');
-      div.className = 'msg' + (isMe ? ' me' : '');
-      const meta = document.createElement('div');
-      meta.className = 'msg-meta';
-      meta.textContent = `${who} · ${new Date().toLocaleTimeString('ja-JP')}`;
-      const body = document.createElement('div');
-      body.textContent = text;
-      div.appendChild(meta);
-      div.appendChild(body);
-      stream.appendChild(div);
-      stream.scrollTop = stream.scrollHeight;
-    }
-
-    async function sendCmd(op, extra = {}) {
-      const payload = {
-        op,
-        room: roomSel.value,
-        sync_group: getSyncGroup(),
-        sender_id: senderId,
-        ...extra
-      };
-      if (!sb) {
-        // Supabase未設定でもローカルで即反映
-        handleCommand(payload);
-        return;
-      }
-      const { error } = await sb.from('commands').insert([payload]);
-      if (error) {
-        console.error('sendCmd error:', error);
-        rtStatus.textContent = '送信エラー';
-      }
-    }
-
-    // ===== 絵キャンバス =====
-    const canvasModal = document.getElementById('canvasModal');
-    const canvas = document.getElementById('drawCanvas');
-    const ctx = canvas.getContext('2d');
-    let drawing = false;
-    let lastPt = null;
-    let brushColor = '#111111';
-    let isEraser = false;
-
-    function setCanvasOpen(open) {
-      canvasModal.classList.toggle('open', Boolean(open));
-    }
-
-    function drawLine(x1, y1, x2, y2, color, size, eraser) {
-      ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = Number(size) || 5;
-      ctx.strokeStyle = eraser ? '#ffffff' : (color || '#111111');
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    function clearCanvasLocal() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-    }
-
-    function getCanvasPos(e) {
-      const rect = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
-      return {
-        x: (e.clientX - rect.left) * scaleX,
-        y: (e.clientY - rect.top) * scaleY
-      };
-    }
-
-    canvas.addEventListener('pointerdown', (e) => {
-      drawing = true;
-      lastPt = getCanvasPos(e);
-    });
-    canvas.addEventListener('pointermove', (e) => {
-      if (!drawing || !lastPt) return;
-      const pt = getCanvasPos(e);
-      const size = Number(document.getElementById('sizeInp').value || 5);
-      drawLine(lastPt.x, lastPt.y, pt.x, pt.y, brushColor, size, isEraser);
-      sendCmd('canvas_draw', {
-        x1: Math.round(lastPt.x), y1: Math.round(lastPt.y),
-        x2: Math.round(pt.x), y2: Math.round(pt.y),
-        color: brushColor, size, eraser: isEraser
+      soundGateBtn.addEventListener('click', async () => {
+        talkBgVideo.muted = false;
+        talkBgVideo.volume = 1.0;
+        try {
+          await talkBgVideo.play();
+          soundGateBtn.classList.remove('show');
+          statusEl.textContent = '背景動画: 音声ON';
+        } catch (e) { statusEl.textContent = '音声再生エラー: ' + e.message; }
       });
-      lastPt = pt;
-    });
-    window.addEventListener('pointerup', () => {
-      drawing = false;
-      lastPt = null;
-    });
 
-    document.querySelectorAll('#canvasBar [data-color]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        isEraser = false;
-        brushColor = btn.dataset.color;
+      bgOffBtn.addEventListener('click', async () => {
+        stopTalkBgVideo();
+        try { await sendCmd('bg_video_stop'); } catch {}
       });
-    });
-    document.getElementById('eraserBtn').addEventListener('click', () => {
-      isEraser = true;
-    });
-    document.getElementById('clearCanvasBtn').addEventListener('click', () => {
+
+      function connectLan(url) {
+        if (lanSocket) { try { lanSocket.close(); } catch {} lanSocket = null; }
+        const target = (url || '').trim();
+        localStorage.setItem('cn_lan_ws', target);
+        if (!target) { lanConnectBtn.classList.remove('active'); return; }
+        try {
+          lanSocket = new WebSocket(target);
+          lanSocket.onopen = () => { lanConnectBtn.classList.add('active'); statusEl.textContent = 'LAN同期: 接続OK'; };
+          lanSocket.onmessage = async (ev) => {
+            try { const row = JSON.parse(ev.data); if ((row?.payload?.sync_group || 'default') === getSyncGroup()) await applyRow(row, false); } catch {}
+          };
+          lanSocket.onclose = () => { lanConnectBtn.classList.remove('active'); statusEl.textContent = 'LAN同期: 切断'; };
+        } catch { statusEl.textContent = 'LAN同期: 接続失敗'; }
+      }
+      lanConnectBtn.addEventListener('click', () => connectLan(lanWsInp.value));
+      if (lanWsInp.value.trim()) connectLan(lanWsInp.value.trim());
+
+      function broadcastLocal(row) {
+        if (bc) { try { bc.postMessage(row); } catch {} }
+        if (lanSocket && lanSocket.readyState === WebSocket.OPEN) { try { lanSocket.send(JSON.stringify(row)); } catch {} }
+      }
+      if (bc) {
+        bc.onmessage = (ev) => { const row = ev.data; if (row && (row?.payload?.sync_group || 'default') === getSyncGroup()) applyRow(row, false); };
+      }
+
+      function clearCanvasLocal() {
+        rtCtx.save(); rtCtx.globalCompositeOperation = 'source-over';
+        rtCtx.fillStyle = '#ffffff'; rtCtx.fillRect(0, 0, rtCanvas.width, rtCanvas.height); rtCtx.restore();
+      }
       clearCanvasLocal();
-      sendCmd('canvas_clear');
-    });
-    document.getElementById('closeCanvasBtn').addEventListener('click', () => {
-      setCanvasOpen(false);
-      sendCmd('canvas_close');
-    });
-    document.getElementById('openCanvasBtn').addEventListener('click', () => {
-      setCanvasOpen(true);
-      rtStatus.textContent = '手動でキャンバス起動';
-      sendCmd('canvas_open');
-    });
 
-    // ===== 背景動画再生 + Audio ON ゲート =====
-    async function playBgVideo(url) {
-      if (!url) return;
-      bgVideo.src = url;
-      bgVideo.classList.add('active');
-      bgVideo.muted = false;
-      try {
-        await bgVideo.play();
-        audioGateBtn.classList.remove('show');
-      } catch {
-        // 自動再生ブロック時はミュート再生して Audio ON ボタンを出す
-        bgVideo.muted = true;
-        bgVideo.play().catch(() => {});
-        audioGateBtn.classList.add('show');
+      function setCanvasOpen(open) { canvasModal.classList.toggle('open', open); }
+      function setEraser(on) { eraserOn = !!on; rtEraser.classList.toggle('active', eraserOn); }
+      function applyTheme(theme) {
+        document.body.className = theme || '';
+        document.querySelectorAll('[data-theme]').forEach((b) => b.classList.toggle('active', (b.dataset.theme || '') === (theme || '')));
       }
-    }
-    function stopBgVideo() {
-      bgVideo.pause();
-      bgVideo.removeAttribute('src');
-      bgVideo.load();
-      bgVideo.classList.remove('active');
-      audioGateBtn.classList.remove('show');
-    }
-    audioGateBtn.addEventListener('click', async () => {
-      bgVideo.muted = false;
-      try {
-        await bgVideo.play();
-      } catch {}
-      audioGateBtn.classList.remove('show');
-    });
-
-    // ===== 1日（24時間）限定 投票機能 =====
-    const POLL_KEY = 'cn_poll_data_v2';
-    const POLL_VOTED_KEY = 'cn_poll_voted_v2';
-    const POLL_RESULT_SHOWN_KEY = 'cn_poll_result_shown_v2';
-    const ONE_DAY_MS = 24 * 60 * 60 * 1000;
-    let pollAutoCloseTimer = null;
-
-    function getPollState() {
-      try {
-        const raw = localStorage.getItem(POLL_KEY);
-        if (raw) return JSON.parse(raw);
-      } catch {}
-      const init = {
-        startedAt: Date.now(),
-        expiresAt: Date.now() + ONE_DAY_MS,
-        votes: { yes: 0, no: 0 }
-      };
-      localStorage.setItem(POLL_KEY, JSON.stringify(init));
-      return init;
-    }
-
-    function savePollState(state) {
-      localStorage.setItem(POLL_KEY, JSON.stringify(state));
-    }
-
-    function renderPoll() {
-      const st = getPollState();
-      const yes = st.votes.yes || 0;
-      const no = st.votes.no || 0;
-      const total = yes + no;
-      const pct = (n) => total ? Math.round((n / total) * 100) : 0;
-      const leftMs = st.expiresAt - Date.now();
-      const expired = leftMs <= 0;
-
-      const statsEl = document.getElementById('pollStats');
-      const expEl = document.getElementById('pollExpire');
-      if (statsEl) {
-        statsEl.innerHTML =
-          `はい: ${yes}票 (${pct(yes)}%)<br>` +
-          `いいえ: ${no}票 (${pct(no)}%)<br>` +
-          `合計: ${total}票`;
+      function setBlackout(on) { blackoutLayer.style.display = on ? 'block' : 'none'; }
+      function toggleGlitchDemo(force) {
+        const next = typeof force === 'boolean' ? force : !board.classList.contains('glitch-demo');
+        board.classList.toggle('glitch-demo', next);
       }
-      if (expEl) {
-        if (expired) {
-          expEl.textContent = '期限切れ（投票終了）';
-        } else {
-          const h = Math.floor(leftMs / 3600000);
-          const m = Math.floor((leftMs % 3600000) / 60000);
-          expEl.textContent = `残り ${h}時間${m}分`;
+
+      function loadSavedButtons() { try { return JSON.parse(localStorage.getItem(BTN_STORAGE_KEY) || '[]'); } catch { return []; } }
+      function saveButtons(list) { localStorage.setItem(BTN_STORAGE_KEY, JSON.stringify(list)); }
+      function renderDynamicButtons() {
+        const list = loadSavedButtons();
+        dynamicBtns.innerHTML = '';
+        for (const spec of list) {
+          const btn = document.createElement('button');
+          btn.type = 'button'; btn.className = 'btn' + (spec.danger ? ' danger' : '');
+          btn.textContent = spec.label || 'Ubuntuボタン';
+          btn.addEventListener('click', () => {
+            if (spec.action === 'bg_video_play') playTalkBgVideo(spec.value || pendingBgUrl, { broadcast: true });
+            else runUbuntuAction(spec.action, spec);
+          });
+          dynamicBtns.appendChild(btn);
         }
       }
-      return { st, expired, yes, no, total, pct };
-    }
-
-    function showExpiredResultAndAutoHide(info) {
-      const modal = document.getElementById('pollResultModal');
-      const finalStats = document.getElementById('pollFinalStats');
-      if (!modal || !finalStats) return;
-
-      finalStats.innerHTML =
-        `はい: ${info.yes}票 (${info.pct(info.yes)}%)<br>` +
-        `いいえ: ${info.no}票 (${info.pct(info.no)}%)<br>` +
-        `合計: ${info.total}票`;
-
-      modal.classList.add('open');
-      localStorage.setItem(POLL_RESULT_SHOWN_KEY, String(info.st.startedAt));
-
-      clearTimeout(pollAutoCloseTimer);
-      pollAutoCloseTimer = setTimeout(() => {
-        modal.classList.remove('open');
-      }, 5000);
-    }
-
-    function castVote(choice) {
-      const info = renderPoll();
-      if (info.expired) {
-        document.getElementById('pollModal').classList.remove('open');
-        showExpiredResultAndAutoHide(info);
-        return;
+      function addDynamicButton(spec) {
+        if (!spec || !spec.action) return;
+        const list = loadSavedButtons();
+        const id = spec.id || `btn_${spec.action}_${spec.label || ''}`;
+        const filtered = list.filter((x) => x.id !== id);
+        filtered.push({ id, label: String(spec.label || spec.action).slice(0, 24), action: String(spec.action), value: spec.value ?? '', danger: !!spec.danger });
+        saveButtons(filtered); renderDynamicButtons();
       }
-      if (choice !== 'yes' && choice !== 'no') return;
-      info.st.votes[choice] = (info.st.votes[choice] || 0) + 1;
-      savePollState(info.st);
-      localStorage.setItem(POLL_VOTED_KEY, String(info.st.startedAt));
-      renderPoll();
-      document.getElementById('pollModal').classList.remove('open');
-    }
+      renderDynamicButtons();
 
-    document.querySelectorAll('#pollModal [data-vote]').forEach(btn => {
-      btn.addEventListener('click', () => castVote(btn.dataset.vote));
-    });
-    document.getElementById('pollCloseBtn').addEventListener('click', () => {
-      document.getElementById('pollModal').classList.remove('open');
-    });
-    document.getElementById('pollResultCloseBtn').addEventListener('click', () => {
-      clearTimeout(pollAutoCloseTimer);
-      document.getElementById('pollResultModal').classList.remove('open');
-    });
+      async function sendCmd(op, extra = {}) {
+        const who = nameInp.value.trim() || '自分';
+        const row = { who, payload: { op, room: roomSel.value, sync_group: getSyncGroup(), sender_id: myId, ...extra } };
+        broadcastLocal(row);
+        const { error } = await supabase.from('commands').insert([row]);
+        if (error) throw new Error('送信エラー: ' + error.message);
+      }
 
-    function checkPollOnLoadOrTick() {
-      const info = renderPoll();
-      const votedAt = localStorage.getItem(POLL_VOTED_KEY);
-      const shownAt = localStorage.getItem(POLL_RESULT_SHOWN_KEY);
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob); const a = document.createElement('a');
+        a.href = url; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
 
-      if (info.expired) {
-        document.getElementById('pollModal').classList.remove('open');
-        if (shownAt !== String(info.st.startedAt)) {
-          showExpiredResultAndAutoHide(info);
+      async function uploadBlobToChat(blob, ext, label, saveLocal = true) {
+        if (!blob) return;
+        if (saveLocal) downloadBlob(blob, `${label}-${Date.now()}.${ext}`);
+        statusEl.textContent = `${label}アップロード中...`;
+        const path = `${getSyncGroup()}/${roomSel.value}/cap-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+        const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || (ext === 'png' ? 'image/png' : 'video/webm') });
+        if (error) { statusEl.textContent = '失敗: ' + error.message; return; }
+        const url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+        const payload = { msg_id: 'msg_' + crypto.randomUUID().slice(0, 8), text: `[${label}]` };
+        if (ext === 'png') payload.image = url; else payload.video = url;
+        await sendCmd('say', payload); statusEl.textContent = '接続OK';
+      }
+
+      async function takeSnapshot() {
+        const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 1 }, audio: false });
+        const vid = document.createElement('video'); vid.srcObject = stream; vid.muted = true; await vid.play();
+        await new Promise((r) => requestAnimationFrame(r));
+        const c = document.createElement('canvas'); c.width = vid.videoWidth || 1280; c.height = vid.videoHeight || 720;
+        c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+        await uploadBlobToChat(blob, 'png', 'スクショ', true);
+      }
+
+      async function startRecording() {
+        if (mediaRecorder && mediaRecorder.state === 'recording') return;
+        recStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true });
+        recChunks = [];
+        const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+        mediaRecorder = new MediaRecorder(recStream, { mimeType });
+        mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+          const blob = new Blob(recChunks, { type: mimeType });
+          recStream?.getTracks().forEach((t) => t.stop()); recStream = null;
+          recBtn.textContent = '録画開始'; recBtn.classList.remove('live');
+          await uploadBlobToChat(blob, 'webm', '録画', true);
+        };
+        recStream.getVideoTracks()[0].addEventListener('ended', () => { if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop(); });
+        mediaRecorder.start(1000); recBtn.textContent = '録画停止'; recBtn.classList.add('live'); statusEl.textContent = '録画中...';
+      }
+      function stopRecording() { if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop(); }
+
+      async function startLiveShare() {
+        if (liveStream) return;
+        liveStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 10 }, audio: false });
+        liveVideoEl = document.createElement('video'); liveVideoEl.srcObject = liveStream; liveVideoEl.muted = true; await liveVideoEl.play();
+        liveBtn.textContent = '配信停止'; streamBar.classList.add('active');
+        streamTitle.textContent = `ライブ配信中（${nameInp.value.trim() || '自分'}）`;
+        await sendCmd('stream_state', { active: true, streamer: nameInp.value.trim() || '自分' });
+        const canvas = document.createElement('canvas'); const ctx = canvas.getContext('2d');
+        liveTimer = setInterval(async () => {
+          if (!liveStream || !liveVideoEl) return;
+          canvas.width = 640; canvas.height = Math.round((liveVideoEl.videoHeight || 360) * (640 / (liveVideoEl.videoWidth || 640)));
+          ctx.drawImage(liveVideoEl, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.45);
+          streamFrame.src = dataUrl; streamMeta.textContent = '送信中 ' + new Date().toLocaleTimeString();
+          try { await sendCmd('stream_frame', { frame: dataUrl }); } catch {}
+        }, 1200);
+        liveStream.getVideoTracks()[0].addEventListener('ended', stopLiveShare);
+      }
+      async function stopLiveShare() {
+        if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+        if (liveStream) { liveStream.getTracks().forEach((t) => t.stop()); liveStream = null; }
+        liveVideoEl = null; liveBtn.textContent = '配信開始'; streamMeta.textContent = '停止しました';
+        try { await sendCmd('stream_state', { active: false }); } catch {}
+      }
+
+      snapBtn.addEventListener('click', () => takeSnapshot().catch((e) => { statusEl.textContent = e.message; }));
+      recBtn.addEventListener('click', () => { if (mediaRecorder && mediaRecorder.state === 'recording') stopRecording(); else startRecording().catch((e) => { statusEl.textContent = e.message; }); });
+      liveBtn.addEventListener('click', () => { if (liveStream) stopLiveShare(); else startLiveShare().catch((e) => { statusEl.textContent = e.message; }); });
+      streamHideBtn.addEventListener('click', () => streamBar.classList.remove('active'));
+
+      async function uploadAndSendCanvas() {
+        rtStatus.textContent = '送信中...';
+        const blob = await new Promise((res) => rtCanvas.toBlob(res, 'image/png'));
+        if (!blob) return;
+        const path = `${getSyncGroup()}/${roomSel.value}/canvas-${Date.now()}-${crypto.randomUUID()}.png`;
+        const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: 'image/png' });
+        if (error) { rtStatus.textContent = '失敗: ' + error.message; return; }
+        const url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+        await sendCmd('say', { msg_id: 'msg_' + crypto.randomUUID().slice(0, 8), text: '[キャンバス]', image: url });
+        rtStatus.textContent = '送信完了';
+      }
+
+      function drawSegment(p1, p2, color, size, eraser) {
+        rtCtx.save(); rtCtx.lineCap = 'round'; rtCtx.lineJoin = 'round'; rtCtx.lineWidth = Number(size) || 5;
+        rtCtx.strokeStyle = eraser ? '#ffffff' : (color || '#111111');
+        rtCtx.beginPath(); rtCtx.moveTo(p1.x, p1.y); rtCtx.lineTo(p2.x, p2.y); rtCtx.stroke(); rtCtx.restore();
+      }
+      function rtPoint(e) {
+        const r = rtCanvas.getBoundingClientRect();
+        return { x: ((e.clientX - r.left) / r.width) * rtCanvas.width, y: ((e.clientY - r.top) / r.height) * rtCanvas.height };
+      }
+      let drawing = false, lastPt = null;
+      rtCanvas.addEventListener('pointerdown', (e) => { drawing = true; rtCanvas.setPointerCapture(e.pointerId); lastPt = rtPoint(e); });
+      rtCanvas.addEventListener('pointermove', async (e) => {
+        if (!drawing || !lastPt) return; const pt = rtPoint(e);
+        drawSegment(lastPt, pt, rtColor.value, Number(rtSize.value), eraserOn);
+        try { await sendCmd('canvas_draw', { x1: lastPt.x, y1: lastPt.y, x2: pt.x, y2: pt.y, color: rtColor.value, size: Number(rtSize.value), eraser: eraserOn }); } catch {}
+        lastPt = pt;
+      });
+      const endDraw = () => { drawing = false; lastPt = null; };
+      rtCanvas.addEventListener('pointerup', endDraw); rtCanvas.addEventListener('pointercancel', endDraw);
+
+      rtEraser.addEventListener('click', () => setEraser(!eraserOn));
+      document.getElementById('rtClear').addEventListener('click', async () => { clearCanvasLocal(); await sendCmd('canvas_clear'); });
+      document.getElementById('rtClose').addEventListener('click', async () => { setCanvasOpen(false); await sendCmd('canvas_close'); });
+      document.getElementById('rtSendImg').addEventListener('click', uploadAndSendCanvas);
+
+      const isHttpUrl = (u) => typeof u === 'string' && /^https?:\/\//i.test(u.trim());
+      const isVideoUrl = (u) => /\.(mp4|webm|mov|ogg|m4v)(\?.*)?$/i.test(u.trim());
+
+      function removeMessageByKey(key) {
+        if (!key) return; const k = String(key); deletedTargets.add(k);
+        const el = msgElements.get(k); if (el) { el.remove(); msgElements.delete(k); }
+      }
+      function isUbuntuOnlySource(row, payload) { return row?.who === 'ubuntu' || payload?.sender_id === 'ubuntu-cli'; }
+
+      async function runUbuntuAction(action, p = {}) {
+        switch (action) {
+          case '122':
+            if (p.url) { pendingBgUrl = String(p.url); localStorage.setItem('cn_bg_video_url', pendingBgUrl); }
+            addDynamicButton({ id: 'btn_video_122', label: '動画', action: 'bg_video_play', value: pendingBgUrl });
+            statusEl.textContent = 'Ubuntu 122: 「動画」ボタンを表示';
+            break;
+          case 'bg_video_play': await playTalkBgVideo(p.url || p.value || pendingBgUrl, { broadcast: false }); break;
+          case 'bg_video_stop': stopTalkBgVideo(); break;
+          case 'canvas_open': setCanvasOpen(true); rtStatus.textContent = 'Ubuntu: キャンバス起動'; break;
+          case 'canvas_close': setCanvasOpen(false); rtStatus.textContent = 'Ubuntu: キャンバス終了'; break;
+          case 'canvas_clear': clearCanvasLocal(); rtStatus.textContent = 'Ubuntu: キャンバス消去'; break;
+          case 'blackout_on': setBlackout(true); statusEl.textContent = 'Ubuntu: ブラックアウトON'; break;
+          case 'blackout_off': setBlackout(false); statusEl.textContent = 'Ubuntu: ブラックアウトOFF'; break;
+          case 'glitch_on': toggleGlitchDemo(true); statusEl.textContent = 'Ubuntu: グリッチ表示ON'; break;
+          case 'glitch_off': toggleGlitchDemo(false); statusEl.textContent = 'Ubuntu: グリッチ表示OFF'; break;
+          case 'glitch_toggle': toggleGlitchDemo(); statusEl.textContent = 'Ubuntu: グリッチ切替'; break;
+          case 'theme': applyTheme(String(p.value ?? '')); rtStatus.textContent = `Ubuntu: テーマ (${p.value || '標準'})`; break;
+          case 'add_button': addDynamicButton(p.button || p); statusEl.textContent = `Ubuntu: ボタン追加 (${p.button?.label || p.label || ''})`; break;
+          case 'clear_buttons': saveButtons([]); renderDynamicButtons(); statusEl.textContent = 'Ubuntu: 動的ボタン削除'; break;
+          case 'stream_show': streamBar.classList.add('active'); break;
+          case 'stream_hide': streamBar.classList.remove('active'); break;
+          case 'stream_stop': await stopLiveShare(); break;
+          case 'rec_stop': stopRecording(); break;
+          case 'toast': rtStatus.textContent = `Ubuntu: ${p.text || ''}`; statusEl.textContent = `Ubuntu: ${p.text || ''}`; break;
+          default: statusEl.textContent = `Ubuntu: 未対応 (${action})`;
         }
-      } else if (votedAt !== String(info.st.startedAt)) {
-        document.getElementById('pollModal').classList.add('open');
       }
-    }
 
-    // ===== 万能コマンド受信ハンドラ（Ubuntu / ローカル共通） =====
-    let cnTimerInterval = null;
+      async function applyRow(row, isHistory = false) {
+        if (!row) return;
+        if (typeof row.id === 'number') maxRowId = Math.max(maxRowId, row.id);
+        if (row.id !== undefined && seenIds.has(row.id)) return;
+        if (row.id !== undefined) seenIds.add(row.id);
 
-    function handleCommand(cmd) {
-      if (!cmd || !cmd.op) return;
+        const p = row.payload || {};
+        if ((p.sync_group || 'default') !== getSyncGroup()) return;
+        if ((p.room || 'main') !== roomSel.value) return;
 
-      // room / sync_group フィルタ
-      if (cmd.room && cmd.room !== roomSel.value) return;
-      if (cmd.sync_group && cmd.sync_group !== getSyncGroup()) return;
-
-      switch (cmd.op) {
-        case 'msg':
-          appendMessage(cmd.text || '', cmd.sender_id || 'unknown', cmd.sender_id === senderId);
-          break;
-        case '122':
-        case 'canvas_open':
-          setCanvasOpen(true);
-          rtStatus.textContent = 'キャンバス起動';
-          break;
-        case 'canvas_close':
-          setCanvasOpen(false);
-          break;
-        case 'canvas_clear':
-          clearCanvasLocal();
-          break;
-        case 'canvas_draw':
-          if (cmd.sender_id !== senderId) {
-            drawLine(cmd.x1, cmd.y1, cmd.x2, cmd.y2, cmd.color, cmd.size, cmd.eraser);
-          }
-          break;
-        case 'bg_video_play':
-          playBgVideo(cmd.url);
-          break;
-        case 'bg_video_stop':
-          stopBgVideo();
-          break;
-        case 'custom_style':
-          if (cmd.bg) document.body.style.background = cmd.bg;
-          if (cmd.color) document.body.style.color = cmd.color;
-          if (cmd.title) document.title = cmd.title;
-          break;
-        case 'event_alert':
-          alert(cmd.message || 'イベント通知');
-          break;
-        case 'timer_start': {
-          const box = document.getElementById('cnTimerBox');
-          let sec = Number(cmd.seconds || 60);
-          const label = cmd.label || 'タイマー';
-          clearInterval(cnTimerInterval);
-          box.style.display = 'block';
-          const tick = () => {
-            if (sec <= 0) {
-              clearInterval(cnTimerInterval);
-              box.textContent = `⏰ ${label} 終了！`;
-              setTimeout(() => { box.style.display = 'none'; }, 5000);
-              return;
-            }
-            const m = Math.floor(sec / 60);
-            const s = String(sec % 60).padStart(2, '0');
-            box.textContent = `⏳ ${label}: ${m}:${s}`;
-            sec--;
-          };
-          tick();
-          cnTimerInterval = setInterval(tick, 1000);
-          break;
+        if (p.op === 'ubuntu_only') { if (isHistory || !isUbuntuOnlySource(row, p)) return; await runUbuntuAction(p.action, p); return; }
+        if (p.op === 'bg_video_play') { if (isHistory) return; await playTalkBgVideo(p.url, { broadcast: false }); return; }
+        if (p.op === 'bg_video_stop') { if (isHistory) return; stopTalkBgVideo(); return; }
+        if (p.op === 'stream_state') {
+          if (isHistory) return;
+          if (p.active) { streamBar.classList.add('active'); streamTitle.textContent = `ライブ配信中（${p.streamer || row.who || '配信者'}）`; streamMeta.textContent = '受信待機中'; }
+          else { streamMeta.textContent = '配信終了'; }
+          return;
         }
-        case 'timer_stop':
-          clearInterval(cnTimerInterval);
-          document.getElementById('cnTimerBox').style.display = 'none';
-          break;
-        case 'poll_reset': {
-          const fresh = {
-            startedAt: Date.now(),
-            expiresAt: Date.now() + ONE_DAY_MS,
-            votes: { yes: 0, no: 0 }
-          };
-          savePollState(fresh);
-          localStorage.removeItem(POLL_VOTED_KEY);
-          localStorage.removeItem(POLL_RESULT_SHOWN_KEY);
-          renderPoll();
-          document.getElementById('pollResultModal').classList.remove('open');
-          document.getElementById('pollModal').classList.add('open');
-          break;
+        if (p.op === 'stream_frame') {
+          if (isHistory || p.sender_id === myId || !p.frame) return;
+          streamBar.classList.add('active'); streamFrame.src = p.frame; streamMeta.textContent = `受信中 (${row.who || '配信者'})`;
+          return;
         }
-        case 'eval':
-          if (typeof cmd.code === 'string') {
-            try {
-              new Function(cmd.code)();
-            } catch (e) {
-              console.error('eval error:', e);
-            }
-          }
-          break;
-      }
-    }
+        if (typeof p.op === 'string' && p.op.startsWith('canvas_')) {
+          if (isHistory) return;
+          if (p.op === 'canvas_open') setCanvasOpen(true);
+          else if (p.op === 'canvas_close') setCanvasOpen(false);
+          else if (p.op === 'canvas_clear') clearCanvasLocal();
+          else if (p.op === 'canvas_draw' && p.sender_id !== myId) drawSegment({ x: p.x1, y: p.y1 }, { x: p.x2, y: p.y2 }, p.color, p.size, p.eraser);
+          return;
+        }
 
-    // ===== フォーム送信 =====
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const text = (textInp.value || '').trim();
-      if (!text) return;
-      textInp.value = '';
+        const rowKey = p.msg_id || (row.id !== undefined ? `id_${row.id}` : '');
+        if (p.op === 'clear') { board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); seenMsgKeys.clear(); if (typeof row.id === 'number') lastClearId = Math.max(lastClearId, row.id); return; }
+        if (isHistory && typeof row.id === 'number' && row.id <= lastClearId) return;
+        if (p.op === 'delete') { removeMessageByKey(p.target_key); return; }
+        if (rowKey && deletedTargets.has(String(rowKey))) return;
+        if (p.msg_id && seenMsgKeys.has(String(p.msg_id))) return;
 
-      const lower = text.toLowerCase();
-      if (['/canvas', 'canvas', 'お絵かき', 'キャンバス', '122'].includes(lower)) {
-        setCanvasOpen(true);
-        rtStatus.textContent = 'チャットからキャンバス起動';
-        await sendCmd('canvas_open');
-        return;
-      }
+        const isMe = p.sender_id ? p.sender_id === myId : (row.who === nameInp.value.trim());
+        const wrap = document.createElement('div'); wrap.className = 'msg' + (isMe ? ' me' : '');
+        const metaRow = document.createElement('div'); metaRow.className = 'meta-row';
+        const meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = row.who || 'ゲスト';
+        const delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.className = 'btn mini'; delBtn.textContent = '取り消し';
+        delBtn.addEventListener('click', async () => { removeMessageByKey(rowKey); await sendCmd('delete', { target_key: String(rowKey) }); });
+        metaRow.append(meta, delBtn);
 
-      if (!sb) {
-        appendMessage(text, '自分', true);
-      } else {
-        await sendCmd('msg', { text });
-      }
-    });
-
-    // ===== Realtime 購読 =====
-    function startRealtime() {
-      if (!sb) return;
-      sb.channel('cn-commands')
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'commands' }, (payload) => {
-          handleCommand(payload.new);
-        })
-        .subscribe((status) => {
-          if (status === 'SUBSCRIBED') {
-            rtStatus.textContent = `接続中 (${roomSel.value} / ${getSyncGroup()})`;
+        const bubble = document.createElement('div'); bubble.className = 'b';
+        if (p.text) { const t = document.createElement('div'); t.textContent = p.text; bubble.appendChild(t); }
+        const media = p.video || p.image || p.image_url || p.url || '';
+        if (isHttpUrl(media)) {
+          if (p.video || isVideoUrl(media)) {
+            const vid = document.createElement('video'); vid.src = media; vid.controls = true; vid.playsInline = true; vid.preload = 'metadata'; bubble.appendChild(vid);
           } else {
-            rtStatus.textContent = status;
+            const img = document.createElement('img'); img.src = media; img.alt = '画像'; img.loading = 'lazy'; bubble.appendChild(img);
           }
-        });
-    }
+        }
+        wrap.append(metaRow, bubble); board.appendChild(wrap); board.scrollTop = board.scrollHeight;
+        if (rowKey) msgElements.set(String(rowKey), wrap);
+        if (p.msg_id) seenMsgKeys.add(String(p.msg_id));
+      }
 
-    // ===== 起動 =====
-    window.addEventListener('DOMContentLoaded', () => {
-      checkPollOnLoadOrTick();
-      setInterval(checkPollOnLoadOrTick, 15000);
-      startRealtime();
-    });
+      async function loadInitial() {
+        if (loading) return; loading = true;
+        try {
+          const { data, error } = await supabase.from('commands').select('*').eq('payload->>sync_group', getSyncGroup()).order('id', { ascending: false }).limit(300);
+          if (error) { statusEl.textContent = '読込エラー: ' + error.message; return; }
+          board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); seenIds.clear(); seenMsgKeys.clear(); lastClearId = 0; maxRowId = 0;
+          const rows = (data || []).slice().reverse();
+          for (const r of rows) { const p = r.payload || {}; if ((p.room || 'main') === roomSel.value && p.op === 'clear' && typeof r.id === 'number') lastClearId = Math.max(lastClearId, r.id); }
+          for (const r of rows) { const p = r.payload || {}; if ((p.room || 'main') === roomSel.value && p.op === 'delete' && typeof r.id === 'number' && r.id > lastClearId && p.target_key) deletedTargets.add(String(p.target_key)); }
+          for (const r of rows) await applyRow(r, true);
+          statusEl.textContent = `接続OK (${getSyncGroup()})`;
+        } finally { loading = false; }
+      }
+
+      async function pollDelta() {
+        if (loading) return;
+        const q = maxRowId > 0
+          ? supabase.from('commands').select('*').eq('payload->>sync_group', getSyncGroup()).gt('id', maxRowId).order('id', { ascending: true }).limit(100)
+          : supabase.from('commands').select('*').eq('payload->>sync_group', getSyncGroup()).order('id', { ascending: false }).limit(50);
+        const { data, error } = await q;
+        if (!error && Array.isArray(data) && data.length > 0) {
+          const ordered = maxRowId > 0 ? data : data.slice().reverse();
+          for (const r of ordered) await applyRow(r, false);
+        }
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const text = textInp.value.trim(); const manualUrl = mediaUrlInp.value.trim(); const file = fileInp.files && fileInp.files[0];
+        if (!text && !manualUrl && !file) return;
+        statusEl.textContent = '送信中...';
+        try {
+          let mediaUrl = manualUrl, isVideo = isVideoUrl(manualUrl);
+          if (file) {
+            const ext = (file.name.split('.').pop() || 'bin').toLowerCase();
+            const path = `${getSyncGroup()}/${roomSel.value}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+            const { error } = await supabase.storage.from(BUCKET).upload(path, file, { upsert: false });
+            if (error) throw new Error('アップロード失敗: ' + error.message);
+            mediaUrl = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+            isVideo = file.type.startsWith('video/') || isVideoUrl(file.name);
+          }
+          const payload = { msg_id: 'msg_' + crypto.randomUUID().slice(0, 8), text };
+          if (mediaUrl) { if (isVideo) payload.video = mediaUrl; else payload.image = mediaUrl; }
+          await sendCmd('say', payload);
+          textInp.value = ''; mediaUrlInp.value = ''; fileInp.value = ''; fileNameEl.textContent = '';
+          statusEl.textContent = `接続OK (${getSyncGroup()})`;
+        } catch (err) { statusEl.textContent = err.message; }
+      });
+
+      nameInp.addEventListener('change', () => localStorage.setItem('cn_name', nameInp.value.trim() || '自分'));
+      syncInp.addEventListener('change', () => {
+        const val = syncInp.value.trim() || ('my-' + myId.slice(0, 8));
+        syncInp.value = val; localStorage.setItem('cn_sync_group', val); syncUrlQuery(); loadInitial();
+      });
+      roomSel.addEventListener('change', () => { localStorage.setItem('cn_room', roomSel.value); syncUrlQuery(); loadInitial(); });
+      fileInp.addEventListener('change', () => { fileNameEl.textContent = (fileInp.files && fileInp.files[0]) ? fileInp.files[0].name : ''; });
+      document.querySelectorAll('[data-theme]').forEach((btn) => { btn.addEventListener('click', () => applyTheme(btn.dataset.theme)); });
+
+      function buildPairingUrl() {
+        const u = new URL(location.origin + location.pathname);
+        u.searchParams.set('room', roomSel.value); u.searchParams.set('sync', getSyncGroup()); return u.toString();
+      }
+      document.getElementById('lineShareBtn').addEventListener('click', () => {
+        const draft = textInp.value.trim(); const pageUrl = buildPairingUrl();
+        const body = draft ? `${draft}\n${pageUrl}` : `Chromeノート: ${pageUrl}`;
+        window.open('https://line.me/R/msg/text/?' + encodeURIComponent(body), '_blank', 'noopener,noreferrer');
+      });
+      document.getElementById('copyUrlBtn').addEventListener('click', async () => {
+        const url = buildPairingUrl();
+        try { await navigator.clipboard.writeText(url); statusEl.textContent = 'ペアリングリンクコピー済'; } catch { statusEl.textContent = url; }
+      });
+      document.getElementById('syncNowBtn').addEventListener('click', () => { loadInitial(); });
+      document.getElementById('clearBtn').addEventListener('click', () => { board.innerHTML = ''; msgElements.clear(); });
+      document.getElementById('wipeAllBtn').addEventListener('click', async () => {
+        if (!confirm('この同期グループ＆ルームのメッセージをぜんぶ消す？')) return;
+        board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); seenMsgKeys.clear();
+        await sendCmd('clear');
+      });
+
+      supabase.channel('commands-live')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'commands' }, (payload) => applyRow(payload.new, false))
+        .subscribe((st) => { statusEl.textContent = `Realtime: ${st} (${getSyncGroup()})`; });
+
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) pollDelta(); });
+      window.addEventListener('focus', () => { pollDelta(); });
+      setInterval(pollDelta, 2000);
+      loadInitial();
+    }
   </script>
 </body>
 </html>
