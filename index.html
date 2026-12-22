@@ -627,12 +627,13 @@
     loadMemberCache();
 
     async function loadDirectory() {
-      const { data: authRows, error: authErr } = await supabase
+      const { data: authRowsRaw, error: authErr } = await supabase
         .from('commands')
         .select('*')
         .in('payload->>op', ['user_register', 'user_login', 'user_ban', 'user_unban', 'report_user', 'block_user', 'pw_recovery_msg'])
-        .order('id', { ascending: true })
-        .limit(5000);
+        .order('id', { ascending: false })
+        .limit(1000);
+      const authRows = (authRowsRaw || []).slice().reverse();
       if (authErr) {
         console.error('loadDirectory error:', authErr);
         return;
@@ -1236,8 +1237,11 @@
       else if (op === 'poll_create' && p.poll_id && p.question) {
         if (pollIdsSeen.has(p.poll_id)) return;
         pollIdsSeen.add(p.poll_id);
-        savePoll({ id: p.poll_id, question: p.question, startedAt: p.started_at || Date.now(), yes: 0, no: 0, endedShown: false });
-        renderPoll();
+        const cur = getPoll();
+        if (cur.id !== p.poll_id) {
+          savePoll({ id: p.poll_id, question: p.question, startedAt: p.started_at || Date.now(), yes: 0, no: 0, endedShown: false });
+          renderPoll();
+        }
       }
       else if (op === 'poll_vote') {
         const key = p.vote_key || (row.id != null ? 'row_' + row.id : '');
@@ -1254,15 +1258,56 @@
       else if (op === 'clear_view') { board.innerHTML = ''; renderedIds.clear(); }
     }
 
+
+    async function syncPolls() {
+      try {
+        const { data, error } = await supabase
+          .from('commands')
+          .select('*')
+          .in('payload->>op', ['poll_create', 'poll_vote'])
+          .order('id', { ascending: false })
+          .limit(500);
+        if (error || !data) return;
+        const rows = data.slice().reverse();
+        let latestPoll = null;
+        const votes = [];
+        for (const r of rows) {
+          const p = r.payload || {};
+          if (p.op === 'poll_create' && p.poll_id && p.question) {
+            latestPoll = { id: p.poll_id, question: p.question, startedAt: p.started_at || new Date(r.created_at).getTime() || Date.now(), yes: 0, no: 0, endedShown: false };
+            pollIdsSeen.add(p.poll_id);
+          } else if (p.op === 'poll_vote') {
+            votes.push({ r, p });
+          }
+        }
+        const poll = latestPoll || { id: 'default', question: 'このサイト面白いですか？', startedAt: Date.now(), yes: 0, no: 0, endedShown: false };
+        poll.yes = 0; poll.no = 0;
+        const seenVoteKeys = new Set();
+        for (const { r, p } of votes) {
+          if (p.poll_id && poll.id && p.poll_id !== poll.id) continue;
+          const key = p.vote_key || (r.id != null ? 'row_' + r.id : '');
+          if (key && seenVoteKeys.has(key)) continue;
+          if (key) { seenVoteKeys.add(key); pollIdsSeen.add(key); }
+          if (p.vote === 'yes') poll.yes++;
+          else if (p.vote === 'no') poll.no++;
+        }
+        savePoll(poll);
+        renderPoll();
+      } catch (e) {
+        console.error('syncPolls error:', e);
+      }
+    }
+
     let syncBusy = false;
     async function syncHistory() {
       if (syncBusy) return;
       syncBusy = true;
       try {
-        const { data, error } = await supabase.from('commands').select('*').order('id', { ascending: true }).limit(2000);
+        const { data, error } = await supabase.from('commands').select('*').order('id', { ascending: false }).limit(500);
         if (error) { statusEl.textContent = '同期エラー: ' + (error.message || ''); return; }
-        statusEl.textContent = `同期OK (${(data || []).length}件 / ${getRoom()})`;
-        for (const row of (data || [])) handlePayload(row);
+        const rows = (data || []).slice().reverse();
+        statusEl.textContent = `同期OK (最新${rows.length}件 / ${getRoom()})`;
+        for (const row of rows) handlePayload(row);
       } finally {
         syncBusy = false;
       }
@@ -1529,7 +1574,7 @@
       renderMembers();
       renderPoll(); setInterval(renderPoll, 30000);
       loadDirectory().then(() => renderMembers());
-      syncHistory();
+      syncPolls().then(() => syncHistory());
       supabase.channel('cmd-live')
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'commands' }, (payload) => handlePayload(payload.new))
         .subscribe((st) => {
