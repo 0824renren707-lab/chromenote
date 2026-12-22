@@ -249,7 +249,7 @@
     const SUPABASE_KEY = 'sb_publishable_n3PZW3oH6eGwu5vVRiGk8g_cgxnF7Al';
     const BUCKET = 'chromenote-media';
 
-    // ===== 自分デバイス専用ロック（メインURLなら不要なので外したい場合はここを削除） =====
+    // ===== 自分デバイス専用ロック =====
     const OWNER_KEY = 'ren-only-device-8829';
     const LOCK_FLAG = 'cn_owner_unlocked_v1';
     const bootQs = new URLSearchParams(location.search);
@@ -369,7 +369,6 @@
       syncUrlQuery();
 
       const BTN_STORAGE_KEY = 'cn_ubuntu_buttons_v1';
-      // 以前保存されたボタンが残っていれば念のため消す
       localStorage.removeItem(BTN_STORAGE_KEY);
       let sessionButtons = [];
 
@@ -788,7 +787,7 @@
           case 'reset_all':
             stopTalkBgVideo();
             setCanvasOpen(false);
-            clearCanvasLocal();
+            // キャンバスの絵は消さない（clearCanvasLocal()を呼ばない）
             setBlackout(false);
             toggleGlitchDemo(false);
             clearInterval(cnTimerInterval);
@@ -840,8 +839,8 @@
                 yes = 0; no = 0;
                 pollStart = new Date(row.created_at || Date.now()).getTime();
               }
-              // 履歴から復元するのはチャットと削除だけ（Ubuntuコマンドは再実行しない）
-              if (p.op === 'say' || p.op === 'delete_msg') {
+              // 会話・削除・キャンバスで描いた線・全員消去だけ履歴から復元する（Ubuntuの一時コマンドは再実行しない）
+              if (p.op === 'say' || p.op === 'delete_msg' || p.op === 'canvas_draw' || p.op === 'canvas_clear') {
                 await applyRow(row, true);
               }
             }
