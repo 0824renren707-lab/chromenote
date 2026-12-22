@@ -3,9 +3,27 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>Chromeノート</title>
-  <link rel="icon" type="image/png" href="./Gemini_Generated_Image_58a9903c3be4f79c.png?v=5" />
-  <link rel="apple-touch-icon" href="./Gemini_Generated_Image_58a9903c3be4f79c.png?v=5" />
+  <title>renダイス</title>
+  <meta name="description" content="renダイス — リアルタイム共有チャット・絵キャンバス・背景動画・投票" />
+
+  <!-- OGP（LINE / Discord / Slack / Facebook など） -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="renダイス" />
+  <meta property="og:title" content="renダイス" />
+  <meta property="og:description" content="リアルタイム共有チャット・絵キャンバス・背景動画・投票" />
+  <meta property="og:url" content="https://0824renren707-lab.github.io/chromenote/" />
+  <meta property="og:image" content="https://0824renren707-lab.github.io/chromenote/ren-dice-icon.png?v=1" />
+  <meta property="og:image:alt" content="renダイス アイコン" />
+
+  <!-- X (Twitter) カード -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="renダイス" />
+  <meta name="twitter:description" content="リアルタイム共有チャット・絵キャンバス・背景動画・投票" />
+  <meta name="twitter:image" content="https://0824renren707-lab.github.io/chromenote/ren-dice-icon.png?v=1" />
+
+  <!-- ファビコン・ホーム画面アイコン -->
+  <link rel="icon" type="image/png" href="./ren-dice-icon.png?v=1" />
+  <link rel="apple-touch-icon" href="./ren-dice-icon.png?v=1" />
   <style>
     *{box-sizing:border-box}
     html,body{margin:0;height:100%;background:#ECEAE3;font-family:sans-serif;color:#111}
@@ -114,7 +132,7 @@
 <body>
   <div id="robotGate" class="gate-wrap">
     <div class="gate-card">
-      <h1>Chromeノート 認証</h1>
+      <h1>renダイス 認証</h1>
       <p class="gate-sub">ログイン不要で使えるよ。下のチェックを押して判定が終わったら進んでね。</p>
       <div id="captchaBox" class="captcha-box" role="button" tabindex="0" aria-label="私はロボットではありません">
         <div class="captcha-left">
@@ -124,14 +142,14 @@
         <div class="captcha-badge">簡易認証<br>チェック判定</div>
       </div>
       <div id="gateMsg" class="gate-msg"></div>
-      <button id="enterAppBtn" class="gate-btn" disabled>Chromeノートを開く</button>
+      <button id="enterAppBtn" class="gate-btn" disabled>renダイスを開く</button>
     </div>
   </div>
 
   <div id="app" class="app hidden">
     <header>
       <div class="hleft">
-        <strong>Chromeノート</strong>
+        <strong>renダイス</strong>
         <input id="nameInp" class="inp" style="width:88px" aria-label="名前" />
         <input id="syncInp" class="inp" style="width:136px" placeholder="同期キー(自分専用)" aria-label="同期キー" />
         <select id="roomSel" class="sel" aria-label="ルーム">
@@ -865,7 +883,7 @@
       async function loadHistory() {
         if (loading) return; loading = true;
         try {
-          // 1) チャット（say）・削除（delete_msg）・投票を最新1000件から取得（canvas_drawに押し出されないようにする）
+          // 1) チャット（say）・削除（delete_msg）・投票を最新1000件から取得
           const { data: msgRows, error: msgErr } = await supabase
             .from('commands')
             .select('*')
@@ -901,7 +919,6 @@
             if (p.op === 'say') await applyRow(row, true);
           }
 
-          // ローカルバックアップに残っているトーク画像/会話も補完
           for (const backup of loadChatBackup()) {
             const p = backup.payload || {};
             const key = p.msg_id || backup.key;
@@ -943,7 +960,7 @@
       document.getElementById('clearBtn').addEventListener('click', async () => { board.innerHTML = ''; msgElements.clear(); try { await sendCmd('clear_view'); } catch {} });
       document.getElementById('wipeAllBtn').addEventListener('click', async () => { if (!confirm('全消しする？')) return; board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); clearChatBackup(); clearCanvasLocal(); stopTalkBgVideo(); try { await sendCmd('wipe_all'); } catch {} });
       document.getElementById('copyUrlBtn').addEventListener('click', async () => { const u = buildPairingUrl(); try { await navigator.clipboard.writeText(u); statusEl.textContent = 'リンクコピー済'; } catch { prompt('コピー:', u); } });
-      document.getElementById('lineShareBtn').addEventListener('click', () => { const u = buildPairingUrl(); window.open(`https://line.me/R/msg/text/?${encodeURIComponent('Chromeノート: ' + u)}`, '_blank', 'noopener'); });
+      document.getElementById('lineShareBtn').addEventListener('click', () => { const u = buildPairingUrl(); window.open(`https://line.me/R/msg/text/?${encodeURIComponent('renダイス: ' + u)}`, '_blank', 'noopener'); });
 
       let pendingFile = null;
       fileInp.addEventListener('change', () => { pendingFile = fileInp.files?.[0] || null; fileNameEl.textContent = pendingFile ? pendingFile.name : ''; });
