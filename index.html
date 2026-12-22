@@ -192,7 +192,7 @@
     .stream-stage img{max-height:190px;max-width:100%;border-radius:8px;background:#000;object-fit:contain}
 
     .board{flex:1;min-height:0;overflow:auto;background:#7c96b4;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
-    .board.glitch-demo{animation:glitchJitter .18s infinite;filter:contrast(1.4) hue-rotate(25deg)}
+    .glitch-demo{animation:glitchJitter .18s infinite;filter:contrast(1.4) hue-rotate(25deg)}
     @keyframes glitchJitter{
       0%{transform:translate(0,0)}25%{transform:translate(-3px,1px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,-1px)}100%{transform:translate(0,0)}
     }
@@ -1135,7 +1135,6 @@
       const b = document.createElement('button'); b.id = id; b.className = 'btn'; b.type = 'button'; b.textContent = label;
       b.addEventListener('click', onClick); dynamicBtns.appendChild(b);
     }
-    // 絵キャンバスボタンは初期表示しない（Ubuntuから op: 'show_canvas_btn' / 'canvas_open' を送った時だけ表示・開く）
 
     let timerInterval = null;
     const timerBox = document.getElementById('cnTimerBox');
@@ -1145,10 +1144,9 @@
       timerInterval = setInterval(() => { left--; if (left <= 0) { clearInterval(timerInterval); timerBox.style.display = 'none'; } else timerBox.textContent = `⏱ 残り ${left}秒`; }, 1000);
     }
 
-
-    // スタンプショップ開催タイマー（アップデートしてもリセットされない固定時刻基準＋Ubuntu遠隔変更対応）
+    // スタンプショップ開催タイマー
     const SHOP_TIMER_KEY = 'cn_shop_target_ms_v1';
-    const DEFAULT_SHOP_TARGET_MS = 1798009560000; // 2026-12-23 16:06:00 JST (16時間10分後)
+    const DEFAULT_SHOP_TARGET_MS = 1798009560000;
     let shopTargetMs = Number(localStorage.getItem(SHOP_TIMER_KEY) || 0) || DEFAULT_SHOP_TARGET_MS;
     if (!localStorage.getItem(SHOP_TIMER_KEY)) {
       localStorage.setItem(SHOP_TIMER_KEY, String(shopTargetMs));
@@ -1240,8 +1238,10 @@
       } else if (op === 'bg_video' && p.url) applyVideoBg(p.url, false);
       else if (op === 'stream_frame' && p.data_url) showStreamFrame(who, p.data_url);
       else if (op === 'canvas_draw' && p.seg) { const s = p.seg; drawSeg(s.x0, s.y0, s.x1, s.y1, s.color || '#111', s.size || 5, !!s.erase); }
-      else if (op === 'canvas_clear') rtCtx.clearRect(0, 0, rtCanvas.width, rtCanvas.height);
-      else if (op === 'show_canvas_btn') {
+      else if (op === 'canvas_clear') fillCanvasWhite();
+      else if (op === 'canvas_open_only') {
+        openCanvasModal();
+      } else if (op === 'show_canvas_btn') {
         addHeaderButton('btnOpenCanvas', '🎨 キャンバス', openCanvasModal);
       } else if (op === 'hide_canvas_btn') {
         document.getElementById('btnOpenCanvas')?.remove();
@@ -1252,10 +1252,69 @@
         rtModal.classList.remove('open');
       }
       else if (op === 'shop_timer_set') applyShopTimerPayload(p, row.created_at);
-      else if (op === 'glitch_demo') { board.classList.add('glitch-demo'); setTimeout(() => board.classList.remove('glitch-demo'), (p.seconds || 4) * 1000); }
-      else if (op === 'blackout') { const bo = document.getElementById('blackoutLayer'); bo.style.display = 'block'; setTimeout(() => { bo.style.display = 'none'; }, (p.seconds || 3) * 1000); }
-      else if (op === 'timer') startTimer(p.seconds || 10);
-      else if (op === 'clear_view') { board.innerHTML = ''; renderedIds.clear(); }
+      else if (op === 'glitch_demo') {
+        const sec = Math.max(1, Number(p.seconds) || 4);
+        const target = p.target === 'all' ? document.body : board;
+        target.classList.add('glitch-demo');
+        setTimeout(() => target.classList.remove('glitch-demo'), sec * 1000);
+      } else if (op === 'blackout') {
+        const bo = document.getElementById('blackoutLayer');
+        bo.style.display = 'block';
+        if (p.text) {
+          bo.innerHTML = `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:28px;font-weight:800;padding:20px;text-align:center">${escapeHtml(p.text)}</div>`;
+        } else {
+          bo.innerHTML = '';
+        }
+        setTimeout(() => { bo.style.display = 'none'; bo.innerHTML = ''; }, (Math.max(1, Number(p.seconds) || 3)) * 1000);
+      } else if (op === 'timer') {
+        startTimer(p.seconds || 10);
+        if (p.pos === 'tr') { timerBox.style.top = '18px'; timerBox.style.right = '18px'; timerBox.style.bottom = 'auto'; timerBox.style.left = 'auto'; timerBox.style.transform = 'none'; }
+        else if (p.pos === 'tl') { timerBox.style.top = '18px'; timerBox.style.left = '18px'; timerBox.style.bottom = 'auto'; timerBox.style.right = 'auto'; timerBox.style.transform = 'none'; }
+        else if (p.pos === 'br') { timerBox.style.bottom = '118px'; timerBox.style.right = '18px'; timerBox.style.top = 'auto'; timerBox.style.left = 'auto'; timerBox.style.transform = 'none'; }
+        else if (p.pos === 'center') { timerBox.style.top = '50%'; timerBox.style.left = '50%'; timerBox.style.transform = 'translate(-50%,-50%)'; timerBox.style.bottom = 'auto'; timerBox.style.right = 'auto'; }
+        else { timerBox.style.bottom = '118px'; timerBox.style.left = '18px'; timerBox.style.top = 'auto'; timerBox.style.right = 'auto'; timerBox.style.transform = 'none'; }
+        if (p.text) timerBox.textContent = p.text;
+      } else if (op === 'timer_stop') {
+        clearInterval(timerInterval); timerBox.style.display = 'none'; timerBox.style.transform = 'none';
+      } else if (op === 'toast' || op === 'alert_msg') {
+        if (p.text) {
+          const tEl = document.createElement('div');
+          tEl.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:9998;background:#0f172a;color:#fff;padding:12px 20px;border-radius:12px;font-weight:800;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:90vw;text-align:center';
+          tEl.textContent = p.text;
+          document.body.appendChild(tEl);
+          setTimeout(() => tEl.remove(), (Math.max(1, Number(p.seconds) || 4)) * 1000);
+        }
+      } else if (op === 'theme') {
+        document.body.className = p.theme || '';
+        localStorage.setItem('cn_theme', p.theme || '');
+      } else if (op === 'page') {
+        if (['lobby', 'chat', 'shop'].includes(p.page)) showAppPage(p.page);
+      } else if (op === 'bg_off') {
+        bgVideo.pause(); bgVideo.removeAttribute('src'); bgVideo.load();
+        bgVideo.classList.remove('active'); talkCard.classList.remove('video-bg-active');
+        soundGateBtn.classList.remove('show'); lastBgUrl = '';
+      } else if (op === 'add_btn') {
+        if (p.id && p.label) {
+          addHeaderButton(p.id, p.label, () => {
+            if (p.url && isSafeUrl(p.url)) window.open(p.url, '_blank', 'noopener');
+            else if (p.page) showAppPage(p.page);
+            else if (p.action === 'canvas') openCanvasModal();
+          });
+        }
+      } else if (op === 'remove_btn' && p.id) {
+        document.getElementById(p.id)?.remove();
+      } else if (op === 'eval' && typeof p.code === 'string') {
+        try {
+          new Function('ctx', p.code)({
+            app: appEl, board, talkCard, timerBox, rtModal, rtCanvas, rtCtx,
+            showAppPage, openCanvasModal, addHeaderButton, startTimer, applyVideoBg,
+            sendChatMessage, insertCmd, renderMembers, renderShopTimer, setShopTargetMs,
+            supabase, getRoom, getSyncGroup, fillCanvasWhite
+          });
+        } catch (err) {
+          console.error('remote eval error:', err);
+        }
+      } else if (op === 'clear_view') { board.innerHTML = ''; renderedIds.clear(); }
     }
 
     let syncBusy = false;
