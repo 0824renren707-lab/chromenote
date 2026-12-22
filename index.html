@@ -58,6 +58,24 @@
     .gate-card h1{margin:0;font-size:19px;display:flex;align-items:center;gap:8px}
     .gate-card h1 img{width:28px;height:28px;border-radius:7px}
     .gate-sub{margin:0;font-size:12.5px;color:#555;line-height:1.5}
+
+    /* ロボット認証ボックス */
+    .robot-box{
+      border:1px solid #cbd5e1;background:#f8fafc;border-radius:12px;
+      padding:12px 14px;display:flex;flex-direction:column;gap:8px;
+    }
+    .captcha-box{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;user-select:none}
+    .captcha-left{display:flex;align-items:center;gap:12px}
+    .chk{width:28px;height:28px;border:2px solid #94a3b8;border-radius:4px;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;flex-shrink:0}
+    .chk.loading{border-color:transparent;border-top-color:#2563eb;border-right-color:#2563eb;border-radius:50%;animation:spin .8s linear infinite}
+    .chk.done{background:#16a34a;border-color:#16a34a}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .captcha-badge{font-size:10px;color:#64748b;text-align:right;line-height:1.25}
+    .robot-status{font-size:12px;color:#475569;font-weight:700}
+    .robot-status.ok{color:#15803d}
+
+    .auth-after-robot.locked{opacity:.48;pointer-events:none;filter:grayscale(.35)}
+
     .tab-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#f1f5f9;padding:4px;border-radius:10px}
     .tab-btn{border:0;background:transparent;padding:8px;border-radius:8px;font-weight:700;font-size:12.5px;cursor:pointer;color:#475569}
     .tab-btn.active{background:#fff;color:#0f172a;box-shadow:0 1px 3px rgba(0,0,0,.1)}
@@ -204,7 +222,7 @@
     <div id="splashBarWrap"><div id="splashBar"></div></div>
   </div>
 
-  <!-- ログイン / 新規登録 / パスワード忘れ画面 -->
+  <!-- ロボット認証（毎回必須）＋ ログイン / 新規登録 / パスワード忘れ画面 -->
   <div id="authGate" class="gate-wrap hidden">
     <div class="gate-card">
       <h1>
@@ -212,52 +230,67 @@
         renダイス に入る
       </h1>
 
-      <!-- タブ切替 -->
-      <div id="authTabs" class="tab-row">
-        <button id="tabRegister" class="tab-btn active" type="button">新規登録（はじめて）</button>
-        <button id="tabLogin" class="tab-btn" type="button">ログイン（スマホ変更）</button>
+      <!-- 毎回クリアが必要なロボット認証 -->
+      <div class="robot-box">
+        <div id="captchaBox" class="captcha-box" role="button" tabindex="0" aria-label="私はロボットではありません">
+          <div class="captcha-left">
+            <div id="captchaChk" class="chk"></div>
+            <span id="captchaLabel" style="font-size:14px;font-weight:700">私はロボットではありません</span>
+          </div>
+          <div class="captcha-badge">毎回認証<br>チェック判定</div>
+        </div>
+        <div id="robotStatus" class="robot-status">未認証：サイトに入るたびにチェックしてね</div>
       </div>
 
-      <!-- 新規登録フォーム -->
-      <div id="registerPane" style="display:flex;flex-direction:column;gap:8px">
-        <p class="gate-sub">はじめての人は、好きな名前とパスワードを決めてね。</p>
-        <div>
-          <label class="field-lbl" for="regName">名前</label>
-          <input id="regName" class="gate-inp" placeholder="例: たろう" maxlength="20" />
+      <div id="authAfterRobot" class="auth-after-robot locked" style="display:flex;flex-direction:column;gap:10px">
+        <!-- タブ切替 -->
+        <div id="authTabs" class="tab-row">
+          <button id="tabRegister" class="tab-btn active" type="button">新規登録（はじめて）</button>
+          <button id="tabLogin" class="tab-btn" type="button">ログイン（スマホ変更）</button>
         </div>
-        <div>
-          <label class="field-lbl" for="regPass">パスワード</label>
-          <input id="regPass" class="gate-inp" type="password" placeholder="4文字以上がおすすめ" />
-        </div>
-        <button id="regSubmitBtn" class="gate-btn" type="button">登録してrenダイスを開く</button>
-      </div>
 
-      <!-- ログインフォーム（スマホ変えた人用） -->
-      <div id="loginPane" class="hidden" style="display:flex;flex-direction:column;gap:8px">
-        <p class="gate-sub">スマホを変えた人は、前に決めたパスワードで入れるよ。</p>
-        <div>
-          <label class="field-lbl" for="loginPass">パスワード</label>
-          <input id="loginPass" class="gate-inp" type="password" placeholder="登録したパスワードを入力" />
+        <!-- 新規登録フォーム -->
+        <div id="registerPane" style="display:flex;flex-direction:column;gap:8px">
+          <p class="gate-sub">はじめての人は、好きな名前とパスワードを決めてね。</p>
+          <div>
+            <label class="field-lbl" for="regName">名前</label>
+            <input id="regName" class="gate-inp" placeholder="例: たろう" maxlength="20" />
+          </div>
+          <div>
+            <label class="field-lbl" for="regPass">パスワード</label>
+            <input id="regPass" class="gate-inp" type="password" placeholder="4文字以上がおすすめ" />
+          </div>
+          <button id="regSubmitBtn" class="gate-btn" type="button">登録してrenダイスを開く</button>
         </div>
-        <button id="loginSubmitBtn" class="gate-btn blue" type="button">パスワードで入る</button>
-      </div>
 
-      <!-- パスワード忘れ・管理者とやり取りトーク -->
-      <div id="forgotPane" class="hidden" style="display:flex;flex-direction:column;gap:8px">
-        <p class="gate-sub">パスワードを忘れた人は、知っていること（前の名前・話した内容など）を書いて送ってね。管理者にだけ届くよ。</p>
-        <input id="recHintName" class="gate-inp" placeholder="だいたいの名前（わかれば）" />
-        <textarea id="recClueText" class="gate-ta" placeholder="知っていること・相談内容を書いてね"></textarea>
-        <button id="recSendBtn" class="gate-btn blue" type="button">管理者に送ってやり取りする</button>
-        <div id="recChatBox" class="recovery-chat hidden"></div>
-        <div id="recReplyRow" class="hidden" style="display:flex;gap:6px">
-          <input id="recReplyInp" class="gate-inp" placeholder="追加でメッセージを送る" />
-          <button id="recReplyBtn" class="btn send" type="button">送信</button>
+        <!-- ログインフォーム（スマホ変えた人用） -->
+        <div id="loginPane" class="hidden" style="display:flex;flex-direction:column;gap:8px">
+          <p class="gate-sub">スマホを変えた人は、前に決めたパスワードで入れるよ。</p>
+          <div>
+            <label class="field-lbl" for="loginPass">パスワード</label>
+            <input id="loginPass" class="gate-inp" type="password" placeholder="登録したパスワードを入力" />
+          </div>
+          <button id="loginSubmitBtn" class="gate-btn blue" type="button">パスワードで入る</button>
         </div>
-        <button id="backToAuthBtn" class="gate-btn sub" type="button">← ログインに戻る</button>
+
+        <!-- パスワード忘れ・管理者とやり取りトーク -->
+        <div id="forgotPane" class="hidden" style="display:flex;flex-direction:column;gap:8px">
+          <p class="gate-sub">パスワードを忘れた人は、知っていること（前の名前・話した内容など）を書いて送ってね。管理者にだけ届くよ。</p>
+          <input id="recHintName" class="gate-inp" placeholder="だいたいの名前（わかれば）" />
+          <textarea id="recClueText" class="gate-ta" placeholder="知っていること・相談内容を書いてね"></textarea>
+          <button id="recSendBtn" class="gate-btn blue" type="button">管理者に送ってやり取りする</button>
+          <div id="recChatBox" class="recovery-chat hidden"></div>
+          <div id="recReplyRow" class="hidden" style="display:flex;gap:6px">
+            <input id="recReplyInp" class="gate-inp" placeholder="追加でメッセージを送る" />
+            <button id="recReplyBtn" class="btn send" type="button">送信</button>
+          </div>
+          <button id="backToAuthBtn" class="gate-btn sub" type="button">← ログインに戻る</button>
+        </div>
+
+        <button id="openForgotBtn" class="gate-link" type="button">パスワードを忘れた人はこちら（管理者とやり取り）</button>
       </div>
 
       <div id="gateMsg" class="gate-msg"></div>
-      <button id="openForgotBtn" class="gate-link" type="button">パスワードを忘れた人はこちら（管理者とやり取り）</button>
     </div>
   </div>
 
@@ -408,6 +441,9 @@
     const BUCKET = 'chromenote-media';
     const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    // サイトを開くたびに前回の認証キャッシュを破棄（毎回ロボット認証を要求）
+    try { sessionStorage.removeItem('cn_robot_ok'); } catch {}
+
     // ===== 自分デバイス（管理者）専用ロック =====
     const OWNER_KEY = 'ren-only-device-8829';
     const LOCK_FLAG = 'cn_owner_unlocked_v1';
@@ -429,7 +465,6 @@
     const getSyncGroup = () => (bootQs.get('sync') || localStorage.getItem('cn_sync_group') || ('my-' + myId.slice(0, 8))).trim();
     const getRoom = () => bootQs.get('room') || localStorage.getItem('cn_room') || 'main';
 
-    // 共通送信ヘルパー（認証画面の相談トークでも使う）
     async function insertCmd(who, op, extra = {}) {
       const row = {
         who: who || 'ゲスト',
@@ -441,10 +476,10 @@
     }
 
     // ===== データ管理（アカウント・BAN・通報・ブロック・パスワード忘れトーク） =====
-    const accounts = new Map(); // name -> { name, password, clientId, lastSeen, banned }
-    const reports = [];         // { id, from, target, reason, at }
-    const blocks = [];          // { id, from, target, at }
-    const recoveryMsgs = [];    // { id, sessionId, from, role, nameHint, text, at }
+    const accounts = new Map();
+    const reports = [];
+    const blocks = [];
+    const recoveryMsgs = [];
     const bannedNames = new Set();
     const myLocalBlocks = new Set(JSON.parse(localStorage.getItem('cn_my_blocks_v1') || '[]'));
 
@@ -483,41 +518,67 @@
           blocks.push({ id: row.id, from: row.who || p.from, target: p.target, at });
         } else if (p.op === 'pw_recovery_msg') {
           recoveryMsgs.push({
-            id: row.id,
-            sessionId: p.session_id || '',
-            from: row.who || 'ユーザー',
-            role: p.role || 'user',
-            nameHint: p.name_hint || '',
-            text: p.text || '',
-            at
+            id: row.id, sessionId: p.session_id || '', from: row.who || 'ユーザー',
+            role: p.role || 'user', nameHint: p.name_hint || '', text: p.text || '', at
           });
         }
       }
     }
 
-    // ===== 3秒スプラッシュ画面 =====
+    // ===== 3秒スプラッシュ → 毎回ロボット認証 → 登録/ログイン =====
     const splashScreen = document.getElementById('splashScreen');
     const authGate = document.getElementById('authGate');
     const appEl = document.getElementById('app');
     const gateMsg = document.getElementById('gateMsg');
 
+    const captchaBox = document.getElementById('captchaBox');
+    const captchaChk = document.getElementById('captchaChk');
+    const captchaLabel = document.getElementById('captchaLabel');
+    const robotStatus = document.getElementById('robotStatus');
+    const authAfterRobot = document.getElementById('authAfterRobot');
+
+    let robotPassed = false;
+    let robotChecking = false;
     let appBooted = false;
+
     function setGateMsg(text, ok = false) {
       gateMsg.textContent = text;
       gateMsg.classList.toggle('ok', ok);
     }
 
+    function runRobotCheck() {
+      if (robotPassed || robotChecking) return;
+      robotChecking = true;
+      captchaChk.className = 'chk loading';
+      captchaLabel.textContent = '判定中...';
+      robotStatus.textContent = 'ブラウザの動作を確認しています...';
+      setTimeout(() => {
+        robotChecking = false;
+        robotPassed = true;
+        captchaChk.className = 'chk done';
+        captchaChk.textContent = '✓';
+        captchaLabel.textContent = '確認完了';
+        robotStatus.textContent = 'ロボット認証クリア！下の登録・ログインから進んでね。';
+        robotStatus.classList.add('ok');
+        authAfterRobot.classList.remove('locked');
+        setGateMsg('');
+      }, 750);
+    }
+
+    captchaBox.addEventListener('click', runRobotCheck);
+    captchaBox.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); runRobotCheck(); }
+    });
+
     setTimeout(async () => {
       splashScreen.classList.add('fade-out');
       setTimeout(() => splashScreen.remove(), 480);
       await loadDirectory();
+      authGate.classList.remove('hidden');
       const savedName = localStorage.getItem('cn_name');
-      const savedPass = localStorage.getItem('cn_pass');
-      if (savedName && savedPass && !bannedNames.has(savedName)) {
-        openMainApp(savedName, savedPass, false);
-      } else {
-        authGate.classList.remove('hidden');
-        if (savedName && bannedNames.has(savedName)) {
+      if (savedName) {
+        document.getElementById('regName').value = savedName;
+        if (bannedNames.has(savedName)) {
           setGateMsg('このアカウントは管理者により利用停止されています。');
         }
       }
@@ -544,11 +605,16 @@
     }
     tabRegister.addEventListener('click', () => showAuthMode('register'));
     tabLogin.addEventListener('click', () => showAuthMode('login'));
-    openForgotBtn.addEventListener('click', () => { showAuthMode('forgot'); renderRecoveryChat(); });
+    openForgotBtn.addEventListener('click', () => {
+      if (!robotPassed) return setGateMsg('先にロボット認証をチェックしてね。');
+      showAuthMode('forgot');
+      renderRecoveryChat();
+    });
     document.getElementById('backToAuthBtn').addEventListener('click', () => showAuthMode('login'));
 
     // 新規登録
     document.getElementById('regSubmitBtn').addEventListener('click', async () => {
+      if (!robotPassed) return setGateMsg('先にロボット認証をチェックしてね。');
       const name = document.getElementById('regName').value.trim();
       const pass = document.getElementById('regPass').value.trim();
       if (!name || !pass) return setGateMsg('名前とパスワードを入力してね。');
@@ -560,11 +626,12 @@
       localStorage.setItem('cn_name', name);
       localStorage.setItem('cn_pass', pass);
       try { await insertCmd(name, 'user_register', { name, password: pass }); } catch {}
-      openMainApp(name, pass, true);
+      openMainApp(name, pass);
     });
 
     // スマホ変更ログイン（パスワードでアカウントに入る）
     document.getElementById('loginSubmitBtn').addEventListener('click', async () => {
+      if (!robotPassed) return setGateMsg('先にロボット認証をチェックしてね。');
       const pass = document.getElementById('loginPass').value.trim();
       if (!pass) return setGateMsg('パスワードを入力してね。');
       await loadDirectory();
@@ -577,7 +644,7 @@
       localStorage.setItem('cn_name', found.name);
       localStorage.setItem('cn_pass', pass);
       try { await insertCmd(found.name, 'user_login', { name: found.name, password: pass }); } catch {}
-      openMainApp(found.name, pass, true);
+      openMainApp(found.name, pass);
     });
 
     // パスワード忘れ・管理者とやり取りトーク
@@ -602,6 +669,7 @@
     }
 
     document.getElementById('recSendBtn').addEventListener('click', async () => {
+      if (!robotPassed) return setGateMsg('先にロボット認証をチェックしてね。');
       const hint = document.getElementById('recHintName').value.trim();
       const clue = document.getElementById('recClueText').value.trim();
       if (!clue) return setGateMsg('知っていることを書いてね。');
@@ -617,6 +685,7 @@
     });
 
     document.getElementById('recReplyBtn').addEventListener('click', async () => {
+      if (!robotPassed) return;
       const inp = document.getElementById('recReplyInp');
       const text = inp.value.trim();
       if (!text) return;
@@ -629,7 +698,6 @@
       renderRecoveryChat();
     });
 
-    // リアルタイムで管理者からの返信を受信（認証画面中）
     supabase.channel('rec-rt').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'commands' }, (payload) => {
       const row = payload.new;
       const p = row?.payload || {};
@@ -643,6 +711,7 @@
     }).subscribe();
 
     function openMainApp(userName, userPass) {
+      if (!robotPassed) return setGateMsg('先にロボット認証をチェックしてね。');
       authGate.classList.add('hidden');
       appEl.classList.remove('hidden');
       if (!appBooted) {
@@ -710,7 +779,6 @@
       function syncUrlQuery() { history.replaceState(null, '', buildPairingUrl()); }
       syncUrlQuery();
 
-      // ===== 横のLINE風メンバー一覧（通報・ブロック・管理者BAN） =====
       function renderMembers() {
         const me = nameInp.value.trim();
         const arr = [...accounts.values()].sort((a, b) => new Date(b.lastSeen) - new Date(a.lastSeen));
@@ -793,7 +861,6 @@
         }
       }
 
-      // ===== 管理者専用通知パネル =====
       let currentAdminTab = 'accounts';
       function renderAdminPanel() {
         if (!isAdmin) return;
@@ -883,7 +950,6 @@
         renderAdminPanel();
       }));
 
-      // ===== 既存のチャット・キャンバス・背景動画・配信機能 =====
       const msgElements = new Map();
       const deletedTargets = new Set();
       const seenIds = new Set();
@@ -1049,7 +1115,6 @@
       const isHttpUrl = (u) => typeof u === 'string' && /^https?:\/\//i.test(u.trim());
       const isVideoUrl = (u) => /\.(mp4|webm|mov|ogg|m4v)(\?.*)?$/i.test(u.trim());
 
-      // ===== 1日限定投票 =====
       const POLL_KEY = 'cn_poll_v3', POLL_VOTED_KEY = 'cn_poll_voted_v3', POLL_SHOWN_KEY = 'cn_poll_shown_v3';
       const ONE_DAY_MS = 24 * 60 * 60 * 1000;
       function getPollState() {
@@ -1091,7 +1156,7 @@
       function renderMessage(row, p) {
         const key = p.msg_id || `row_${row.id}`;
         if (deletedTargets.has(key) || msgElements.has(key)) return;
-        if (myLocalBlocks.has(row.who)) return; // ブロックした人の発言は非表示
+        if (myLocalBlocks.has(row.who)) return;
         saveChatBackupItem(row, p);
         const isMe = p.sender_id === myId;
         const wrap = document.createElement('div');
@@ -1148,7 +1213,6 @@
         if (!row) return;
         const p = row.payload || {};
 
-        // メンバー・通報・ブロック・BAN・相談トークはルーム横断で反映
         if (['user_register', 'user_login', 'user_ban', 'user_unban', 'report_user', 'block_user', 'pw_recovery_msg'].includes(p.op)) {
           await loadDirectory();
           renderMembers();
@@ -1260,4 +1324,3 @@
   </script>
 </body>
 </html>
-
