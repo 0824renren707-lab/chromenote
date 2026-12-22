@@ -1116,7 +1116,6 @@
       await insertCmd(nameInp.value || 'ゲスト', 'canvas_clear', {});
     });
     document.getElementById('rtSendImg').addEventListener('click', () => {
-      // 透過PNGのままだと背景が黒く見える場合があるので、白い下地に合成してから送信する
       const exportCanvas = document.createElement('canvas');
       exportCanvas.width = rtCanvas.width;
       exportCanvas.height = rtCanvas.height;
@@ -1209,7 +1208,11 @@
       }
     }
 
-    function handlePayload(row) {
+    // 起動後に新しく届いたコマンドのIDを記録（過去の履歴や2.5秒同期で再発火させない）
+    const seenCanvasOpenIds = new Set();
+    let initialHistoryLoaded = false;
+
+    function handlePayload(row, isInitialSync = false) {
       if (!row) return;
       const p = row.payload || {}, op = p.op || 'chat', who = row.who || p.name || 'ゲスト';
       const isMe = p.sender_id === myId;
@@ -1219,6 +1222,29 @@
         loadDirectory().then(() => { renderMembers(); renderRecoveryChat(); });
         return;
       }
+
+      // ボタンなし・部屋無視・1回きり（閉じても2.5秒同期でもリロードでもループしない）
+      if (op === 'canvas_open_only') {
+        const cmdKey = String(row.id ?? row.created_at ?? '');
+        const lsKey = 'cn_canvas_opened_' + cmdKey;
+        if (isInitialSync || !initialHistoryLoaded) {
+          if (cmdKey) {
+            seenCanvasOpenIds.add(cmdKey);
+            try { localStorage.setItem(lsKey, '1'); } catch {}
+          }
+          return;
+        }
+        if (cmdKey && (seenCanvasOpenIds.has(cmdKey) || localStorage.getItem(lsKey) === '1')) {
+          return;
+        }
+        if (cmdKey) {
+          seenCanvasOpenIds.add(cmdKey);
+          try { localStorage.setItem(lsKey, '1'); } catch {}
+        }
+        openCanvasModal();
+        return;
+      }
+
       if (p.room && p.room !== getRoom()) return;
       if (op === 'chat') {
         if (row.id != null && renderedIds.has(row.id)) return;
@@ -1239,9 +1265,7 @@
       else if (op === 'stream_frame' && p.data_url) showStreamFrame(who, p.data_url);
       else if (op === 'canvas_draw' && p.seg) { const s = p.seg; drawSeg(s.x0, s.y0, s.x1, s.y1, s.color || '#111', s.size || 5, !!s.erase); }
       else if (op === 'canvas_clear') fillCanvasWhite();
-      else if (op === 'canvas_open_only') {
-        openCanvasModal();
-      } else if (op === 'show_canvas_btn') {
+      else if (op === 'show_canvas_btn') {
         addHeaderButton('btnOpenCanvas', '🎨 キャンバス', openCanvasModal);
       } else if (op === 'hide_canvas_btn') {
         document.getElementById('btnOpenCanvas')?.remove();
@@ -1318,7 +1342,7 @@
     }
 
     let syncBusy = false;
-    async function syncHistory() {
+    async function syncHistory(isInitial = false) {
       if (syncBusy) return;
       syncBusy = true;
       try {
@@ -1326,7 +1350,8 @@
         if (error) { statusEl.textContent = '同期エラー: ' + (error.message || ''); return; }
         const rows = (data || []).slice().reverse();
         statusEl.textContent = `同期OK (最新${rows.length}件 / ${getRoom()})`;
-        for (const row of rows) handlePayload(row);
+        for (const row of rows) handlePayload(row, isInitial);
+        initialHistoryLoaded = true;
       } finally {
         syncBusy = false;
       }
@@ -1562,7 +1587,7 @@
         localStorage.setItem('cn_theme', btn.dataset.theme || '');
       });
     });
-    document.getElementById('syncNowBtn').addEventListener('click', syncHistory);
+    document.getElementById('syncNowBtn').addEventListener('click', () => syncHistory(false));
     document.getElementById('clearBtn').addEventListener('click', () => { board.innerHTML = ''; renderedIds.clear(); });
     document.getElementById('wipeAllBtn').addEventListener('click', async () => {
       if (!confirm('全履歴を削除する？')) return;
@@ -1570,7 +1595,7 @@
       renderedIds.clear(); pendingEls.clear(); board.innerHTML = '';
     });
     roomSel.addEventListener('change', () => { openGroupRoom(roomSel.value); });
-    syncInp.addEventListener('change', () => { localStorage.setItem('cn_sync_group', syncInp.value.trim()); renderedIds.clear(); syncHistory(); });
+    syncInp.addEventListener('change', () => { localStorage.setItem('cn_sync_group', syncInp.value.trim()); renderedIds.clear(); syncHistory(false); });
 
     function openMainApp() {
       if (appBooted) {
@@ -1593,14 +1618,14 @@
       renderMembers();
       renderShopTimer(); setInterval(renderShopTimer, 1000);
       loadDirectory().then(() => renderMembers());
-      syncShopTimer().then(() => syncHistory());
+      syncShopTimer().then(() => syncHistory(true));
       supabase.channel('cmd-live')
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'commands' }, (payload) => handlePayload(payload.new))
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'commands' }, (payload) => handlePayload(payload.new, false))
         .subscribe((st) => {
           if (st === 'SUBSCRIBED') statusEl.textContent = `リアルタイム接続OK (${getRoom()})`;
           else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') statusEl.textContent = 'リアルタイム再接続中...';
         });
-      setInterval(syncHistory, 2500);
+      setInterval(() => syncHistory(false), 2500);
     }
   </script>
 </body>
