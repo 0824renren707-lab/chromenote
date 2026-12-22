@@ -243,18 +243,6 @@
     .rec-msg.me{background:#a6e37d;align-self:flex-end}
 
     #blackoutLayer{position:fixed;inset:0;z-index:9999;background:#000;display:none}
-    #pollBadge{position:fixed;bottom:118px;right:18px;z-index:45;background:rgba(15,23,42,.94);color:#fff;padding:10px 12px;border-radius:12px;font-size:11px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.32);min-width:215px;max-width:260px;cursor:pointer}
-    body:has(#splashScreen:not(.fade-out):not(.hidden)) #pollBadge{display:none}
-    #pollBadge .poll-quick-row{display:flex;gap:6px;margin-top:6px}
-    #pollBadge .poll-quick-btn{flex:1;border:0;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:700;cursor:pointer;background:#2563eb;color:#fff;white-space:nowrap}
-    #pollBadge .poll-quick-btn.no{background:#475569}
-    #pollBadge .poll-quick-btn.create{background:#16a34a}
-    .poll-create-box{margin-top:12px;padding-top:12px;border-top:1px solid #e2e8f0;text-align:left;display:flex;flex-direction:column;gap:6px}
-    .poll-create-box input{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;font-size:13px}
-    #pollDebug{margin-top:6px;font-size:11px;color:#b91c1c;font-weight:700;min-height:14px}
-    .poll-card{background:#fff;color:#111;width:min(360px,100%);border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.35);text-align:center}
-    .poll-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-    .poll-btns button{padding:11px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#111;font-weight:700;font-size:15px;cursor:pointer}
     #cnTimerBox{position:fixed;bottom:118px;left:18px;z-index:40;background:rgba(15,23,42,.92);color:#fff;padding:9px 13px;border-radius:12px;font-size:13px;font-weight:700;display:none}
 
     body.theme-retro .board{background:#0b192c;color:#7ef9a9}
@@ -300,7 +288,7 @@
       <div id="returningBox" class="returning-box hidden">
         <div style="font-size:13px;font-weight:700;color:#166534">保存済みアカウントあり</div>
         <div id="returningInfo" class="gate-sub"></div>
-        <button id="enterSavedBtn" class="gate-btn" type="button" disabled>一覧ロビーを開く</button>
+        <button id="enterSavedBtn" class="gate-btn" type="button" disabled>トーク一覧を開く</button>
       </div>
 
       <!-- はじめての人 / スマホ変更ログイン -->
@@ -320,7 +308,7 @@
             <label class="field-lbl" for="regPass">パスワード</label>
             <input id="regPass" class="gate-inp" type="password" placeholder="4文字以上がおすすめ" />
           </div>
-          <button id="regSubmitBtn" class="gate-btn" type="button">登録して一覧ロビーを開く</button>
+          <button id="regSubmitBtn" class="gate-btn" type="button">登録してトーク一覧を開く</button>
         </div>
 
         <div id="loginPane" class="hidden" style="display:flex;flex-direction:column;gap:8px">
@@ -365,7 +353,7 @@
           <option value="secret">秘密</option>
           <option value="wifi-local">Wi-Fi共通</option>
         </select>
-        <button id="goLobbyBtn" class="btn active" type="button">入った人一覧</button>
+        <button id="goLobbyBtn" class="btn active" type="button">トーク一覧</button>
         <button id="goChatBtn" class="btn" type="button">トーク</button>
         <button id="goShopHeaderBtn" class="btn" type="button">スタンプショップ</button>
         <button class="btn active" data-theme="">標準</button>
@@ -394,7 +382,7 @@
       <div class="lobby-card">
         <div class="lobby-head">
           <div>
-            <h2 style="margin:0;font-size:18px">入った人一覧（横並び）</h2>
+            <h2 style="margin:0;font-size:18px">トーク一覧（横並び）</h2>
             <div style="font-size:12px;color:#64748b">前に入っていた人もSupabase履歴・ローカル保存からまとめて復元表示します</div>
           </div>
           <span id="lobbyMemberCount" style="font-size:12px;font-weight:700;color:#475569">0人</span>
@@ -402,9 +390,10 @@
         <div id="lobbyMemberRow" class="lobby-members-row"></div>
       </div>
 
-      <!-- 一覧の下にスタンプショップボタン -->
-      <div class="shop-cta-wrap">
+      <!-- 一覧の下にスタンプショップボタン＋開催タイマー -->
+      <div class="shop-cta-wrap" style="flex-direction:column;align-items:center;gap:8px">
         <button id="openShopBtn" class="shop-cta-btn" type="button">🛍️ スタンプショップ</button>
+        <div id="shopTimerLobby" style="font-size:14px;font-weight:800;color:#0f172a;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:8px 16px;box-shadow:0 2px 8px rgba(0,0,0,.06)">スタンプショップ開催まで 16時間10分00秒</div>
       </div>
     </section>
 
@@ -414,7 +403,8 @@
         <span class="shop-wip-badge">開発中</span>
         <h2 class="shop-wip-title">スタンプショップ開発途中</h2>
         <p class="shop-wip-sub">次のアップデートでとうじょう</p>
-        <button id="backFromShopBtn" class="btn" type="button">← 入った人一覧に戻る</button>
+        <div id="shopTimerPage" style="font-size:16px;font-weight:800;color:#0284c7;background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:10px 18px">スタンプショップ開催まで 16時間10分00秒</div>
+        <button id="backFromShopBtn" class="btn" type="button">← トーク一覧に戻る</button>
       </div>
     </section>
 
@@ -422,7 +412,7 @@
     <main id="chatPage" class="hidden">
       <aside class="member-panel" aria-label="参加メンバー一覧">
         <div class="member-head">
-          <span>入った人一覧</span>
+          <span>トーク一覧</span>
           <span id="memberCount" style="font-size:11px;color:#64748b">0人</span>
         </div>
         <div id="memberList" class="member-list"></div>
@@ -444,7 +434,7 @@
         </div>
         <div id="dmHeader" style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700;color:#0f172a">
           <span id="dmTitle">💬 メイン（みんな）</span>
-          <button id="dmBackLobbyBtn" class="btn mini" type="button">← 一覧に戻る</button>
+          <button id="dmBackLobbyBtn" class="btn mini" type="button">← トーク一覧に戻る</button>
         </div>
         <div id="board" class="board"></div>
         <form id="form" class="composer">
@@ -507,44 +497,6 @@
     </div>
     <div class="canvas-stage">
       <canvas id="rtCanvas" width="1200" height="800"></canvas>
-    </div>
-  </div>
-
-  <div id="pollBadge">
-    <div id="pollBadgeTitle" style="font-weight:700">📊 このサイト面白いですか？</div>
-    <div id="pollStats">読み込み中...</div>
-    <div id="pollExpire" style="opacity:.75"></div>
-    <div class="poll-quick-row">
-      <button type="button" class="poll-quick-btn" id="quickVoteYes">はい</button>
-      <button type="button" class="poll-quick-btn no" id="quickVoteNo">いいえ</button>
-      <button type="button" class="poll-quick-btn create" id="quickVoteOpen">作成/詳細</button>
-    </div>
-  </div>
-
-  <div id="pollModal" class="poll-modal">
-    <div class="poll-card">
-      <h3 id="pollModalTitle" style="margin:0 0 6px">このサイト面白いですか？</h3>
-      <div style="font-size:12px;color:#555">有効期限：開始から1日（24時間）</div>
-      <div class="poll-btns">
-        <button type="button" data-vote="yes">はい</button>
-        <button type="button" data-vote="no">いいえ</button>
-      </div>
-      <div class="poll-create-box">
-        <label for="pollQuestionInp" style="font-size:12px;font-weight:700;color:#334155">新しい投票を打って送信</label>
-        <input id="pollQuestionInp" type="text" placeholder="例: 今日の配信見る？" maxlength="60" />
-        <button id="pollCreateBtn" type="button" class="btn send" style="width:100%;padding:9px">この内容で投票を開始</button>
-      </div>
-      <div id="pollDebug"></div>
-      <button id="pollCloseBtn" type="button" style="margin-top:10px;background:none;border:0;color:#64748b;cursor:pointer">閉じる</button>
-    </div>
-  </div>
-
-  <div id="pollResultModal" class="poll-modal">
-    <div class="poll-card">
-      <h3 style="margin:0 0 6px">投票結果</h3>
-      <div style="font-size:13px;color:#555">有効期限が切れました。投票結果はこうでした！</div>
-      <div id="pollFinalStats" style="font-size:15px;font-weight:700;line-height:1.8;margin:12px 0"></div>
-      <div style="font-size:11px;color:#64748b">5秒後に自動で消えます</div>
     </div>
   </div>
 
@@ -750,7 +702,7 @@
         robotStatus.classList.add('ok');
         if (hasSavedAccount()) {
           returningBox.classList.remove('hidden');
-          returningInfo.textContent = `名前: ${localStorage.getItem('cn_name')}（ボタンを押すと一覧ロビーに入ります）`;
+          returningInfo.textContent = `名前: ${localStorage.getItem('cn_name')}（ボタンを押すとトーク一覧に入ります）`;
           enterSavedBtn.disabled = false;
         }
         authAfterRobot.classList.remove('locked');
@@ -1161,96 +1113,13 @@
       showAppPage('chat');
     });
 
-    const POLL_KEY = 'cn_poll_v2', DAY_MS = 86400000;
-    const pollModal = document.getElementById('pollModal');
-    const pollResultModal = document.getElementById('pollResultModal');
-    const pollDebug = document.getElementById('pollDebug');
-    const pollIdsSeen = new Set();
-    let pollResultTimer = null;
-    function getPoll() {
-      let p = null; try { p = JSON.parse(localStorage.getItem(POLL_KEY) || 'null'); } catch {}
-      if (!p || !p.startedAt) {
-        p = { id: 'default', question: 'このサイト面白いですか？', startedAt: Date.now(), yes: 0, no: 0, endedShown: false };
-        localStorage.setItem(POLL_KEY, JSON.stringify(p));
-      }
-      return p;
-    }
-    function savePoll(p) { localStorage.setItem(POLL_KEY, JSON.stringify(p)); }
-    function renderPoll() {
-      const p = getPoll(), rem = Math.max(0, p.startedAt + DAY_MS - Date.now());
-      document.getElementById('pollBadgeTitle').textContent = '📊 ' + (p.question || '投票');
-      document.getElementById('pollModalTitle').textContent = p.question || '投票';
-      document.getElementById('pollStats').textContent = `はい ${p.yes} / いいえ ${p.no}`;
-      const h = Math.floor(rem / 3600000), m = Math.floor((rem % 3600000) / 60000);
-      document.getElementById('pollExpire').textContent = rem > 0 ? `残り ${h}時間${m}分` : '期限切れ';
-      if (rem <= 0 && !p.endedShown) {
-        p.endedShown = true; savePoll(p);
-        document.getElementById('pollFinalStats').innerHTML = `はい：${p.yes}票<br>いいえ：${p.no}票`;
-        pollResultModal.classList.add('open');
-        clearTimeout(pollResultTimer);
-        pollResultTimer = setTimeout(() => pollResultModal.classList.remove('open'), 5000);
-      }
-    }
-    async function submitPollVote(vote) {
-      const p = getPoll();
-      if (Date.now() > p.startedAt + DAY_MS) { pollModal.classList.remove('open'); renderPoll(); return; }
-      const voteKey = 'v_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-      pollIdsSeen.add(voteKey);
-      if (vote === 'yes') p.yes++; else p.no++;
-      savePoll(p); renderPoll();
-      pollDebug.textContent = '';
-      try {
-        await insertCmd(nameInp.value || 'ゲスト', 'poll_vote', { vote, poll_id: p.id || 'default', vote_key: voteKey });
-        statusEl.textContent = '投票送信OK';
-        pollModal.classList.remove('open');
-      } catch (err) {
-        const msg = (err.code ? `[${err.code}] ` : '') + (err.message || '送信エラー');
-        pollDebug.textContent = 'DB保存失敗: ' + msg;
-        statusEl.textContent = '投票送信失敗: ' + msg;
-      }
-    }
-    async function createNewPoll() {
-      const qInp = document.getElementById('pollQuestionInp');
-      const q = qInp.value.trim();
-      if (!q) { pollDebug.textContent = '質問文を入力してね'; return; }
-      const newId = 'poll_' + Date.now();
-      const startedAt = Date.now();
-      pollIdsSeen.add(newId);
-      savePoll({ id: newId, question: q, startedAt, yes: 0, no: 0, endedShown: false });
-      renderPoll();
-      qInp.value = '';
-      pollDebug.textContent = '';
-      try {
-        await insertCmd(nameInp.value || 'ゲスト', 'poll_create', { poll_id: newId, question: q, started_at: startedAt });
-        statusEl.textContent = '新しい投票を送信OK';
-        pollModal.classList.remove('open');
-      } catch (err) {
-        const msg = (err.code ? `[${err.code}] ` : '') + (err.message || '送信エラー');
-        pollDebug.textContent = 'DB保存失敗: ' + msg;
-        statusEl.textContent = '投票作成失敗: ' + msg;
-      }
-    }
-    document.getElementById('pollBadge').addEventListener('click', (e) => {
-      if (e.target.closest('button')) return;
-      renderPoll(); pollModal.classList.add('open');
-    });
-    document.getElementById('quickVoteYes').addEventListener('click', () => submitPollVote('yes'));
-    document.getElementById('quickVoteNo').addEventListener('click', () => submitPollVote('no'));
-    document.getElementById('quickVoteOpen').addEventListener('click', () => { renderPoll(); pollModal.classList.add('open'); });
-    document.getElementById('pollCreateBtn').addEventListener('click', createNewPoll);
-    document.getElementById('pollCloseBtn').addEventListener('click', () => pollModal.classList.remove('open'));
-    pollModal.querySelectorAll('button[data-vote]').forEach(btn => {
-      btn.addEventListener('click', () => submitPollVote(btn.dataset.vote));
-    });
-
     const dynamicBtns = document.getElementById('dynamicBtns');
     function addHeaderButton(id, label, onClick) {
       if (document.getElementById(id)) return;
       const b = document.createElement('button'); b.id = id; b.className = 'btn'; b.type = 'button'; b.textContent = label;
       b.addEventListener('click', onClick); dynamicBtns.appendChild(b);
     }
-    addHeaderButton('btnOpenCanvas', '🎨 キャンバス', openCanvasModal);
-    addHeaderButton('btnPollVote', '📊 投票する', () => { renderPoll(); pollModal.classList.add('open'); });
+    // 絵キャンバスボタンは初期表示しない（Ubuntuから op: 'show_canvas_btn' / 'canvas_open' を送った時だけ表示・開く）
 
     let timerInterval = null;
     const timerBox = document.getElementById('cnTimerBox');
@@ -1258,6 +1127,72 @@
       clearInterval(timerInterval); let left = Math.max(1, Number(sec) || 10);
       timerBox.style.display = 'block'; timerBox.textContent = `⏱ 残り ${left}秒`;
       timerInterval = setInterval(() => { left--; if (left <= 0) { clearInterval(timerInterval); timerBox.style.display = 'none'; } else timerBox.textContent = `⏱ 残り ${left}秒`; }, 1000);
+    }
+
+
+    // スタンプショップ開催タイマー（アップデートしてもリセットされない固定時刻基準＋Ubuntu遠隔変更対応）
+    const SHOP_TIMER_KEY = 'cn_shop_target_ms_v1';
+    const DEFAULT_SHOP_TARGET_MS = 1798009560000; // 2026-12-23 16:06:00 JST (16時間10分後)
+    let shopTargetMs = Number(localStorage.getItem(SHOP_TIMER_KEY) || 0) || DEFAULT_SHOP_TARGET_MS;
+    if (!localStorage.getItem(SHOP_TIMER_KEY)) {
+      localStorage.setItem(SHOP_TIMER_KEY, String(shopTargetMs));
+    }
+
+    function setShopTargetMs(ms) {
+      const val = Number(ms);
+      if (!Number.isFinite(val) || val <= 0) return;
+      shopTargetMs = val;
+      localStorage.setItem(SHOP_TIMER_KEY, String(shopTargetMs));
+      renderShopTimer();
+    }
+
+    function renderShopTimer() {
+      const rem = Math.max(0, shopTargetMs - Date.now());
+      let text = '';
+      if (rem <= 0) {
+        text = 'スタンプショップ開催中！';
+      } else {
+        const totalSec = Math.floor(rem / 1000);
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        const pad = (n) => String(n).padStart(2, '0');
+        text = `スタンプショップ開催まで ${h}時間${pad(m)}分${pad(s)}秒`;
+      }
+      const el1 = document.getElementById('shopTimerLobby');
+      const el2 = document.getElementById('shopTimerPage');
+      if (el1) el1.textContent = text;
+      if (el2) el2.textContent = text;
+    }
+
+    function applyShopTimerPayload(p, createdAt) {
+      if (!p) return;
+      if (p.target_ms) {
+        setShopTargetMs(Number(p.target_ms));
+      } else if (p.remaining_sec != null) {
+        const base = createdAt ? new Date(createdAt).getTime() : Date.now();
+        setShopTargetMs(base + Number(p.remaining_sec) * 1000);
+      } else if (p.hours != null || p.minutes != null || p.seconds != null) {
+        const base = createdAt ? new Date(createdAt).getTime() : Date.now();
+        const addSec = (Number(p.hours) || 0) * 3600 + (Number(p.minutes) || 0) * 60 + (Number(p.seconds) || 0);
+        setShopTargetMs(base + addSec * 1000);
+      }
+    }
+
+    async function syncShopTimer() {
+      try {
+        const { data, error } = await supabase
+          .from('commands')
+          .select('*')
+          .eq('payload->>op', 'shop_timer_set')
+          .order('id', { ascending: false })
+          .limit(1);
+        if (error || !data || !data.length) return;
+        const row = data[0];
+        applyShopTimerPayload(row.payload || {}, row.created_at);
+      } catch (e) {
+        console.error('syncShopTimer error:', e);
+      }
     }
 
     function handlePayload(row) {
@@ -1290,68 +1225,21 @@
       else if (op === 'stream_frame' && p.data_url) showStreamFrame(who, p.data_url);
       else if (op === 'canvas_draw' && p.seg) { const s = p.seg; drawSeg(s.x0, s.y0, s.x1, s.y1, s.color || '#111', s.size || 5, !!s.erase); }
       else if (op === 'canvas_clear') rtCtx.clearRect(0, 0, rtCanvas.width, rtCanvas.height);
-      else if (op === 'poll_create' && p.poll_id && p.question) {
-        if (pollIdsSeen.has(p.poll_id)) return;
-        pollIdsSeen.add(p.poll_id);
-        const cur = getPoll();
-        if (cur.id !== p.poll_id) {
-          savePoll({ id: p.poll_id, question: p.question, startedAt: p.started_at || Date.now(), yes: 0, no: 0, endedShown: false });
-          renderPoll();
-        }
+      else if (op === 'show_canvas_btn') {
+        addHeaderButton('btnOpenCanvas', '🎨 キャンバス', openCanvasModal);
+      } else if (op === 'hide_canvas_btn') {
+        document.getElementById('btnOpenCanvas')?.remove();
+      } else if (op === 'canvas_open') {
+        addHeaderButton('btnOpenCanvas', '🎨 キャンバス', openCanvasModal);
+        openCanvasModal();
+      } else if (op === 'canvas_close') {
+        rtModal.classList.remove('open');
       }
-      else if (op === 'poll_vote') {
-        const key = p.vote_key || (row.id != null ? 'row_' + row.id : '');
-        if (key && pollIdsSeen.has(key)) return;
-        if (key) pollIdsSeen.add(key);
-        const poll = getPoll();
-        if (p.poll_id && poll.id && p.poll_id !== poll.id) return;
-        if (p.vote === 'yes') poll.yes++; else if (p.vote === 'no') poll.no++;
-        savePoll(poll); renderPoll();
-      }
+      else if (op === 'shop_timer_set') applyShopTimerPayload(p, row.created_at);
       else if (op === 'glitch_demo') { board.classList.add('glitch-demo'); setTimeout(() => board.classList.remove('glitch-demo'), (p.seconds || 4) * 1000); }
       else if (op === 'blackout') { const bo = document.getElementById('blackoutLayer'); bo.style.display = 'block'; setTimeout(() => { bo.style.display = 'none'; }, (p.seconds || 3) * 1000); }
       else if (op === 'timer') startTimer(p.seconds || 10);
       else if (op === 'clear_view') { board.innerHTML = ''; renderedIds.clear(); }
-    }
-
-
-    async function syncPolls() {
-      try {
-        const { data, error } = await supabase
-          .from('commands')
-          .select('*')
-          .in('payload->>op', ['poll_create', 'poll_vote'])
-          .order('id', { ascending: false })
-          .limit(500);
-        if (error || !data) return;
-        const rows = data.slice().reverse();
-        let latestPoll = null;
-        const votes = [];
-        for (const r of rows) {
-          const p = r.payload || {};
-          if (p.op === 'poll_create' && p.poll_id && p.question) {
-            latestPoll = { id: p.poll_id, question: p.question, startedAt: p.started_at || new Date(r.created_at).getTime() || Date.now(), yes: 0, no: 0, endedShown: false };
-            pollIdsSeen.add(p.poll_id);
-          } else if (p.op === 'poll_vote') {
-            votes.push({ r, p });
-          }
-        }
-        const poll = latestPoll || { id: 'default', question: 'このサイト面白いですか？', startedAt: Date.now(), yes: 0, no: 0, endedShown: false };
-        poll.yes = 0; poll.no = 0;
-        const seenVoteKeys = new Set();
-        for (const { r, p } of votes) {
-          if (p.poll_id && poll.id && p.poll_id !== poll.id) continue;
-          const key = p.vote_key || (r.id != null ? 'row_' + r.id : '');
-          if (key && seenVoteKeys.has(key)) continue;
-          if (key) { seenVoteKeys.add(key); pollIdsSeen.add(key); }
-          if (p.vote === 'yes') poll.yes++;
-          else if (p.vote === 'no') poll.no++;
-        }
-        savePoll(poll);
-        renderPoll();
-      } catch (e) {
-        console.error('syncPolls error:', e);
-      }
     }
 
     let syncBusy = false;
@@ -1628,9 +1516,9 @@
       document.body.className = savedTheme;
       document.querySelectorAll('button[data-theme]').forEach(b => b.classList.toggle('active', (b.dataset.theme || '') === savedTheme));
       renderMembers();
-      renderPoll(); setInterval(renderPoll, 30000);
+      renderShopTimer(); setInterval(renderShopTimer, 1000);
       loadDirectory().then(() => renderMembers());
-      syncPolls().then(() => syncHistory());
+      syncShopTimer().then(() => syncHistory());
       supabase.channel('cmd-live')
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'commands' }, (payload) => handlePayload(payload.new))
         .subscribe((st) => {
