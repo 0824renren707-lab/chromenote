@@ -205,7 +205,7 @@
     .b{display:inline-block;padding:10px 14px;border-radius:16px;background:#fff;color:#111;word-break:break-word;white-space:pre-wrap;box-shadow:0 1px 2px rgba(0,0,0,.12)}
     .msg.me .b{background:#a6e37d;color:#111}
     .b.stamp-only{font-size:34px;line-height:1.15;padding:6px 12px;background:transparent;box-shadow:none}
-    .b img,.b video{display:block;max-width:min(360px,70vw);max-height:360px;border-radius:10px;margin-top:6px;object-fit:contain;background:#000}
+    .b img,.b video{display:block;max-width:min(360px,70vw);max-height:360px;border-radius:10px;margin-top:6px;object-fit:contain;background:#fff}
     .retry-btn{margin-top:4px;font-size:11px;padding:3px 8px;border-radius:8px;border:0;background:#dc2626;color:#fff;font-weight:700;cursor:pointer}
 
     .composer{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -1083,10 +1083,18 @@
       const r = rtCanvas.getBoundingClientRect();
       return { x: (e.clientX - r.left) * (rtCanvas.width / r.width), y: (e.clientY - r.top) * (rtCanvas.height / r.height) };
     }
+    function fillCanvasWhite() {
+      rtCtx.save();
+      rtCtx.fillStyle = '#ffffff';
+      rtCtx.fillRect(0, 0, rtCanvas.width, rtCanvas.height);
+      rtCtx.restore();
+    }
+    fillCanvasWhite();
+
     function drawSeg(x0, y0, x1, y1, color, size, erase) {
       rtCtx.save(); rtCtx.lineCap = 'round'; rtCtx.lineJoin = 'round';
-      rtCtx.globalCompositeOperation = erase ? 'destination-out' : 'source-over';
-      rtCtx.strokeStyle = color; rtCtx.lineWidth = size;
+      rtCtx.globalCompositeOperation = 'source-over';
+      rtCtx.strokeStyle = erase ? '#ffffff' : color; rtCtx.lineWidth = size;
       rtCtx.beginPath(); rtCtx.moveTo(x0, y0); rtCtx.lineTo(x1, y1); rtCtx.stroke(); rtCtx.restore();
     }
     rtCanvas.addEventListener('pointerdown', (e) => { drawing = true; lastPt = canvasPt(e); });
@@ -1104,11 +1112,19 @@
     });
     window.addEventListener('pointerup', () => { drawing = false; lastPt = null; });
     document.getElementById('rtClear').addEventListener('click', async () => {
-      rtCtx.clearRect(0, 0, rtCanvas.width, rtCanvas.height);
+      fillCanvasWhite();
       await insertCmd(nameInp.value || 'ゲスト', 'canvas_clear', {});
     });
     document.getElementById('rtSendImg').addEventListener('click', () => {
-      sendChatMessage(nameInp.value || 'ゲスト', '🎨 キャンバス共有', rtCanvas.toDataURL('image/png'), 'image');
+      // 透過PNGのままだと背景が黒く見える場合があるので、白い下地に合成してから送信する
+      const exportCanvas = document.createElement('canvas');
+      exportCanvas.width = rtCanvas.width;
+      exportCanvas.height = rtCanvas.height;
+      const exCtx = exportCanvas.getContext('2d');
+      exCtx.fillStyle = '#ffffff';
+      exCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+      exCtx.drawImage(rtCanvas, 0, 0);
+      sendChatMessage(nameInp.value || 'ゲスト', '🎨 キャンバス共有', exportCanvas.toDataURL('image/png'), 'image');
       rtModal.classList.remove('open');
       showAppPage('chat');
     });
