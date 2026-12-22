@@ -12,18 +12,18 @@
   <meta property="og:title" content="renダイストーク" />
   <meta property="og:description" content="リアルタイム共有チャット・絵キャンバス・背景動画・投票" />
   <meta property="og:url" content="https://0824renren707-lab.github.io/chromenote/" />
-  <meta property="og:image" content="https://0824renren707-lab.github.io/chromenote/%E3%83%8D%E3%82%AA%E3%83%B3%E8%BC%9D%E3%81%8F%E3%83%80%E3%82%A4%E3%82%B9%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3.png?v=3" />
+  <meta property="og:image" content="https://0824renren707-lab.github.io/chromenote/%E3%83%8D%E3%82%AA%E3%83%B3%E8%BC%9D%E3%81%8F%E3%83%80%E3%82%A4%E3%82%B9%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3.png?v=4" />
   <meta property="og:image:alt" content="renダイストーク アイコン" />
 
   <!-- X (Twitter) カード -->
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="renダイストーク" />
   <meta name="twitter:description" content="リアルタイム共有チャット・絵キャンバス・背景動画・投票" />
-  <meta name="twitter:image" content="https://0824renren707-lab.github.io/chromenote/%E3%83%8D%E3%82%AA%E3%83%B3%E8%BC%9D%E3%81%8F%E3%83%80%E3%82%A4%E3%82%B9%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3.png?v=3" />
+  <meta name="twitter:image" content="https://0824renren707-lab.github.io/chromenote/%E3%83%8D%E3%82%AA%E3%83%B3%E8%BC%9D%E3%81%8F%E3%83%80%E3%82%A4%E3%82%B9%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3.png?v=4" />
 
   <!-- ファビコン・ホーム画面アイコン -->
-  <link rel="icon" type="image/png" href="./%E3%83%8D%E3%82%AA%E3%83%B3%E8%BC%9D%E3%81%8F%E3%83%80%E3%82%A4%E3%82%B9%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3.png?v=3" />
-  <link rel="apple-touch-icon" href="./%E3%83%8D%E3%82%AA%E3%83%B3%E8%BC%9D%E3%81%8F%E3%83%80%E3%82%A4%E3%82%B9%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3.png?v=3" />
+  <link rel="icon" type="image/png" href="./%E3%83%8D%E3%82%AA%E3%83%B3%E8%BC%9D%E3%81%8F%E3%83%80%E3%82%A4%E3%82%B9%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3.png?v=4" />
+  <link rel="apple-touch-icon" href="./%E3%83%8D%E3%82%AA%E3%83%B3%E8%BC%9D%E3%81%8F%E3%83%80%E3%82%A4%E3%82%B9%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3.png?v=4" />
   <style>
     *{box-sizing:border-box}
     html,body{margin:0;height:100%;background:#ECEAE3;font-family:sans-serif;color:#111}
@@ -43,27 +43,20 @@
       box-shadow:0 0 36px rgba(56,189,248,.65);
       animation:splashPop .7s ease-out;
     }
-    #splashScreen h1{
-      margin:0;font-size:32px;letter-spacing:.05em;
-      text-shadow:0 0 18px rgba(56,189,248,.85);
-    }
+    #splashScreen h1{margin:0;font-size:32px;letter-spacing:.05em;text-shadow:0 0 18px rgba(56,189,248,.85)}
     #splashBarWrap{width:180px;height:6px;background:rgba(255,255,255,.2);border-radius:999px;overflow:hidden}
     #splashBar{height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#a855f7);animation:splashLoad 3s linear forwards}
     @keyframes splashPop{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}
     @keyframes splashLoad{from{width:0}to{width:100%}}
 
-    /* 認証・ログイン・パスワード忘れ画面 */
+    /* 認証・ログイン・ロビー画面 */
     .gate-wrap{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px}
     .gate-card{width:100%;max-width:420px;background:#fff;border:1px solid #d5d2c8;border-radius:16px;padding:22px;box-shadow:0 10px 28px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:12px}
     .gate-card h1{margin:0;font-size:19px;display:flex;align-items:center;gap:8px}
     .gate-card h1 img{width:28px;height:28px;border-radius:7px}
     .gate-sub{margin:0;font-size:12.5px;color:#555;line-height:1.5}
 
-    /* ロボット認証ボックス */
-    .robot-box{
-      border:1px solid #cbd5e1;background:#f8fafc;border-radius:12px;
-      padding:12px 14px;display:flex;flex-direction:column;gap:8px;
-    }
+    .robot-box{border:1px solid #cbd5e1;background:#f8fafc;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
     .captcha-box{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;user-select:none}
     .captcha-left{display:flex;align-items:center;gap:12px}
     .chk{width:28px;height:28px;border:2px solid #94a3b8;border-radius:4px;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;flex-shrink:0}
@@ -75,7 +68,7 @@
     .robot-status.ok{color:#15803d}
 
     .auth-after-robot.locked{opacity:.48;pointer-events:none;filter:grayscale(.35)}
-
+    .returning-box{border:1px solid #bbf7d0;background:#f0fdf4;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
     .tab-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#f1f5f9;padding:4px;border-radius:10px}
     .tab-btn{border:0;background:transparent;padding:8px;border-radius:8px;font-weight:700;font-size:12.5px;cursor:pointer;color:#475569}
     .tab-btn.active{background:#fff;color:#0f172a;box-shadow:0 1px 3px rgba(0,0,0,.1)}
@@ -99,57 +92,59 @@
     .btn.warn{background:#fef3c7;color:#92400e;border-color:#fcd34d}
     .btn.admin{background:#7c3aed;color:#fff;border-color:#6d28d9}
     .btn.live{background:#dc2626;color:#fff;border-color:#b91c1c}
-    .btn.mini{padding:3px 7px;font-size:11px;border-radius:7px;opacity:.92}
+    .btn.mini{padding:4px 8px;font-size:11px;border-radius:7px;opacity:.95}
+    .send{background:#16a34a;color:#fff;border-color:#15803d}
+    .line-btn{background:#06c755;color:#fff;border-color:#05a847}
+    .status{font-size:12px;color:#444;padding:2px 4px}
 
-    main{flex:1;min-height:0;padding:8px;display:flex;gap:8px;overflow:hidden}
-    .card{position:relative;flex:1;min-width:0;min-height:0;background:#fff;border-radius:14px;padding:8px;display:flex;flex-direction:column;overflow:hidden;gap:8px}
-    .card > :not(#talkBgVideo){position:relative;z-index:1}
+    main{flex:1;min-height:0;padding:10px;display:flex;flex-direction:column;overflow:hidden}
 
-    /* 横のLINE風メンバー一覧パネル */
-    .member-panel{
-      width:245px;flex-shrink:0;background:#fff;border-radius:14px;
-      display:flex;flex-direction:column;overflow:hidden;border:1px solid #dbd8cf;
-    }
-    .member-head{
-      padding:10px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;
-      font-weight:700;font-size:13px;display:flex;justify-content:space-between;align-items:center;
-    }
+    /* 1. 最初に出る「今まで入った人の一覧」ページ（横並び＋下にスタンプショップボタン） */
+    .home-view{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;background:#fff;border:1px solid #dbd8cf;border-radius:16px;padding:18px}
+    .home-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+    .home-title{margin:0;font-size:18px}
+    .home-list{display:flex;flex-direction:row;gap:12px;overflow-x:auto;padding:6px 2px 12px;align-items:stretch;flex:1}
+    .home-member{min-width:210px;max-width:240px;flex-shrink:0;border:1px solid #e2e8f0;background:#f8fafc;border-radius:14px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+    .home-member.banned{background:#fef2f2;border-color:#fca5a5}
+    .home-member-top{display:flex;align-items:center;gap:10px}
+    .home-avatar{width:44px;height:44px;border-radius:50%;background:#06c755;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex-shrink:0}
+    .home-member-actions{display:flex;gap:4px;flex-wrap:wrap}
+    .home-footer{display:flex;flex-direction:column;gap:10px;padding-top:10px;border-top:1px solid #e2e8f0}
+    .shop-btn{width:100%;border:0;border-radius:14px;padding:15px 18px;background:linear-gradient(90deg,#2563eb,#7c3aed);color:#fff;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 8px 20px rgba(79,70,229,.25)}
+
+    /* 2. スタンプショップページ */
+    .shop-view{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#fff;border:1px solid #dbd8cf;border-radius:16px;padding:24px;text-align:center}
+    .shop-badge{background:#ede9fe;color:#5b21b6;font-weight:700;font-size:12px;padding:5px 12px;border-radius:999px}
+    .shop-heading{margin:0;font-size:26px}
+    .shop-sub{margin:0;font-size:16px;color:#475569;font-weight:700}
+
+    /* 3. トーク画面 */
+    .talk-wrap{flex:1;min-height:0;display:flex;gap:8px;overflow:hidden}
+    .member-panel{width:245px;flex-shrink:0;background:#fff;border-radius:14px;display:flex;flex-direction:column;overflow:hidden;border:1px solid #dbd8cf}
+    .member-head{padding:10px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-weight:700;font-size:13px;display:flex;justify-content:space-between;align-items:center}
     .member-list{flex:1;overflow:auto;padding:6px;display:flex;flex-direction:column;gap:6px}
-    .member-item{
-      display:flex;flex-direction:column;gap:5px;
-      padding:8px 10px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;
-    }
+    .member-item{display:flex;flex-direction:column;gap:5px;padding:8px 10px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0}
     .member-item.banned{background:#fef2f2;border-color:#fca5a5}
     .member-top{display:flex;align-items:center;gap:8px}
-    .member-avatar{
-      width:34px;height:34px;border-radius:50%;background:#06c755;color:#fff;
-      display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;
-    }
+    .member-avatar{width:34px;height:34px;border-radius:50%;background:#06c755;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0}
     .member-info{min-width:0;flex:1}
     .member-name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .member-time{font-size:10.5px;color:#64748b}
     .member-actions{display:flex;gap:4px;flex-wrap:wrap}
 
     @media (max-width:820px){
-      main{flex-direction:column}
+      .talk-wrap{flex-direction:column}
       .member-panel{width:100%;max-height:170px}
     }
 
-    #talkBgVideo{
-      position:absolute;inset:0;width:100%;height:100%;
-      object-fit:cover;z-index:0;display:none;pointer-events:none;border-radius:14px;
-    }
+    .card{position:relative;flex:1;min-width:0;min-height:0;background:#fff;border-radius:14px;padding:8px;display:flex;flex-direction:column;overflow:hidden;gap:8px}
+    .card > :not(#talkBgVideo){position:relative;z-index:1}
+    #talkBgVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;display:none;pointer-events:none;border-radius:14px}
     #talkBgVideo.active{display:block}
     .card.video-bg-active .board{background:rgba(15,23,42,.32)!important}
     .card.video-bg-active .composer{background:rgba(255,255,255,.88);padding:6px;border-radius:12px}
 
-    .sound-gate{
-      position:absolute;right:18px;bottom:76px;z-index:20;
-      display:none;align-items:center;gap:8px;
-      background:#dc2626;color:#fff;border:0;border-radius:999px;
-      padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer;
-      box-shadow:0 8px 24px rgba(0,0,0,.35);
-    }
+    .sound-gate{position:absolute;right:18px;bottom:118px;z-index:20;display:none;align-items:center;gap:8px;background:#dc2626;color:#fff;border:0;border-radius:999px;padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
     .sound-gate.show{display:flex}
 
     .stream-bar{display:none;align-items:center;justify-content:space-between;gap:8px;background:#0f172a;color:#f8fafc;padding:8px 12px;border-radius:12px;flex-wrap:wrap}
@@ -160,11 +155,7 @@
     .board{flex:1;min-height:0;overflow:auto;background:#7c96b4;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
     .board.glitch-demo{animation:glitchJitter .18s infinite;filter:contrast(1.4) hue-rotate(25deg)}
     @keyframes glitchJitter{
-      0%{transform:translate(0,0)}
-      25%{transform:translate(-3px,1px)}
-      50%{transform:translate(3px,-2px)}
-      75%{transform:translate(-2px,-1px)}
-      100%{transform:translate(0,0)}
+      0%{transform:translate(0,0)}25%{transform:translate(-3px,1px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,-1px)}100%{transform:translate(0,0)}
     }
     .msg{max-width:85%;align-self:flex-start;display:flex;flex-direction:column;gap:2px}
     .msg.me{align-self:flex-end;align-items:flex-end}
@@ -172,14 +163,17 @@
     .meta{font-size:11px;color:#eef3f8}
     .b{display:inline-block;padding:10px 14px;border-radius:16px;background:#fff;color:#111;word-break:break-word;white-space:pre-wrap;box-shadow:0 1px 2px rgba(0,0,0,.12)}
     .msg.me .b{background:#a6e37d;color:#111}
+    .b.stamp-only{font-size:34px;line-height:1.15;padding:6px 12px;background:transparent;box-shadow:none}
     .b img,.b video{display:block;max-width:min(360px,70vw);max-height:360px;border-radius:10px;margin-top:6px;object-fit:contain;background:#000}
+
     .composer{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
     .composer input[type="text"]{flex:1;min-width:180px;border:1px solid #c7c3b8;border-radius:10px;padding:9px 12px;font-size:14px}
-    .send{background:#16a34a;color:#fff;border-color:#15803d}
-    .line-btn{background:#06c755;color:#fff;border-color:#05a847}
-    .status{font-size:12px;color:#444;padding:2px 4px}
 
-    /* モーダル共通 */
+    /* 送信ボタンの下に置くスタンプバー */
+    .stamp-bar{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:6px 8px;background:#f5f4ef;border:1px solid #dbd8cf;border-radius:12px}
+    .stamp-btn{border:1px solid #d5d2c8;background:#fff;border-radius:10px;padding:5px 10px;font-size:20px;line-height:1;cursor:pointer;flex-shrink:0}
+    .stamp-btn:hover{background:#e2e8f0}
+
     .canvas-modal,.admin-modal,.poll-modal{position:fixed;inset:0;z-index:120;background:rgba(15,23,42,.65);display:none;align-items:center;justify-content:center;padding:14px}
     .canvas-modal.open,.admin-modal.open,.poll-modal.open{display:flex}
     .canvas-modal{flex-direction:column;gap:8px;z-index:60}
@@ -201,7 +195,7 @@
     .poll-card{background:#fff;color:#111;width:min(360px,100%);border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.35);text-align:center}
     .poll-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
     .poll-btns button{padding:11px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#111;font-weight:700;font-size:15px;cursor:pointer}
-    #cnTimerBox{position:fixed;bottom:76px;left:18px;z-index:40;background:rgba(15,23,42,.92);color:#fff;padding:9px 13px;border-radius:12px;font-size:13px;font-weight:700;display:none}
+    #cnTimerBox{position:fixed;bottom:118px;left:18px;z-index:40;background:rgba(15,23,42,.92);color:#fff;padding:9px 13px;border-radius:12px;font-size:13px;font-weight:700;display:none}
 
     body.theme-retro .board{background:#0b192c;color:#7ef9a9}
     body.theme-retro .b{background:#12291e;color:#9effbf;border:1px solid #2b6e49}
@@ -217,20 +211,19 @@
 <body>
   <!-- 3秒間表示されるスプラッシュ画面 -->
   <div id="splashScreen">
-    <img src="./%E3%83%8D%E3%82%AA%E3%83%B3%E8%BC%9D%E3%81%8F%E3%83%80%E3%82%A4%E3%82%B9%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3.png?v=3" alt="renダイストーク アイコン" />
+    <img src="./%E3%83%8D%E3%82%AA%E3%83%B3%E8%BC%9D%E3%81%8F%E3%83%80%E3%82%A4%E3%82%B9%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3.png?v=4" alt="renダイストーク アイコン" />
     <h1>renダイストーク</h1>
     <div id="splashBarWrap"><div id="splashBar"></div></div>
   </div>
 
-  <!-- ロボット認証（毎回必須）＋ 新規登録/ログイン/パスワード忘れ画面 -->
+  <!-- 入口画面（最初はトーク画面を開かない） -->
   <div id="authGate" class="gate-wrap hidden">
     <div class="gate-card">
       <h1>
-        <img src="./%E3%83%8D%E3%82%AA%E3%83%B3%E8%BC%9D%E3%81%8F%E3%83%80%E3%82%A4%E3%82%B9%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3.png?v=3" alt="" />
-        renダイストーク に入る
+        <img src="./%E3%83%8D%E3%82%AA%E3%83%B3%E8%BC%9D%E3%81%8F%E3%83%80%E3%82%A4%E3%82%B9%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3.png?v=4" alt="" />
+        renダイストーク 入口
       </h1>
 
-      <!-- 毎回クリアが必要なロボット認証 -->
       <div class="robot-box">
         <div id="captchaBox" class="captcha-box" role="button" tabindex="0" aria-label="私はロボットではありません">
           <div class="captcha-left">
@@ -239,10 +232,15 @@
           </div>
           <div class="captcha-badge">毎回認証<br>チェック判定</div>
         </div>
-        <div id="robotStatus" class="robot-status">未認証：サイトに入るたびにチェックしてね</div>
+        <div id="robotStatus" class="robot-status">未認証：チェックしてから入室ボタンを押してね</div>
       </div>
 
-      <!-- 既存データがない人だけ表示される登録/ログイン欄 -->
+      <div id="returningBox" class="returning-box hidden">
+        <div style="font-size:13px;font-weight:700;color:#166534">保存済みアカウントあり</div>
+        <div id="returningInfo" class="gate-sub"></div>
+        <button id="enterSavedBtn" class="gate-btn" type="button" disabled>今まで入った人の一覧を開く</button>
+      </div>
+
       <div id="authAfterRobot" class="auth-after-robot locked" style="display:flex;flex-direction:column;gap:10px">
         <div id="authTabs" class="tab-row">
           <button id="tabRegister" class="tab-btn active" type="button">新規登録（はじめて）</button>
@@ -259,7 +257,7 @@
             <label class="field-lbl" for="regPass">パスワード</label>
             <input id="regPass" class="gate-inp" type="password" placeholder="4文字以上がおすすめ" />
           </div>
-          <button id="regSubmitBtn" class="gate-btn" type="button">登録してrenダイストークを開く</button>
+          <button id="regSubmitBtn" class="gate-btn" type="button">登録して一覧へ進む</button>
         </div>
 
         <div id="loginPane" class="hidden" style="display:flex;flex-direction:column;gap:8px">
@@ -272,7 +270,7 @@
         </div>
 
         <div id="forgotPane" class="hidden" style="display:flex;flex-direction:column;gap:8px">
-          <p class="gate-sub">パスワードを忘れた人は、知っていること（前の名前・話した内容など）を書いて送ってね。管理者にだけ届くよ。</p>
+          <p class="gate-sub">パスワードを忘れた人は、知っていることを書いて管理者に送ってね。</p>
           <input id="recHintName" class="gate-inp" placeholder="だいたいの名前（わかれば）" />
           <textarea id="recClueText" class="gate-ta" placeholder="知っていること・相談内容を書いてね"></textarea>
           <button id="recSendBtn" class="gate-btn blue" type="button">管理者に送ってやり取りする</button>
@@ -296,8 +294,11 @@
     <header>
       <div class="hleft">
         <strong>renダイストーク</strong>
+        <button id="goHomeBtn" class="btn active" type="button">入った人一覧</button>
+        <button id="goShopBtn" class="btn" type="button">スタンプショップ</button>
+        <button id="goTalkBtn" class="btn" type="button">トーク画面</button>
         <input id="nameInp" class="inp" style="width:88px" aria-label="名前" />
-        <input id="syncInp" class="inp" style="width:126px" placeholder="同期キー" aria-label="同期キー" />
+        <input id="syncInp" class="inp" style="width:120px" placeholder="同期キー" aria-label="同期キー" />
         <select id="roomSel" class="sel" aria-label="ルーム">
           <option value="main">メイン</option>
           <option value="sub">サブ</option>
@@ -324,42 +325,79 @@
         <span id="status" class="status">接続中...</span>
       </div>
     </header>
+
     <main>
-      <!-- 横のLINE風「今まで入った人」一覧 -->
-      <aside class="member-panel" aria-label="参加メンバー一覧">
-        <div class="member-head">
-          <span>入った人一覧</span>
-          <span id="memberCount" style="font-size:11px;color:#64748b">0人</span>
+      <!-- 1. 最初に出る「今まで入った人の一覧」ページ（横並び＋下にスタンプショップボタン） -->
+      <section id="homeView" class="home-view">
+        <div class="home-head">
+          <h2 class="home-title">今まで入った人の一覧</h2>
+          <span id="homeMemberCount" class="status">0人</span>
         </div>
-        <div id="memberList" class="member-list"></div>
-      </aside>
+        <div id="homeMemberList" class="home-list"></div>
+        <div class="home-footer">
+          <button id="openShopBtn" class="shop-btn" type="button">🛍️ スタンプショップ</button>
+          <button id="openMainTalkBtn" class="btn send" style="padding:13px 18px;font-size:14px" type="button">全体トークを開く</button>
+        </div>
+      </section>
 
-      <div class="card" id="talkCard">
-        <video id="talkBgVideo" playsinline loop preload="auto"></video>
-        <button id="soundGateBtn" class="sound-gate" type="button">🔊 タップして音声ON</button>
+      <!-- 2. スタンプショップページ -->
+      <section id="shopView" class="shop-view hidden">
+        <div class="shop-badge">STAMP SHOP</div>
+        <h2 class="shop-heading">スタンプショップ開発途中</h2>
+        <p class="shop-sub">次のアップデートで登場</p>
+        <button id="backFromShopBtn" class="btn" style="padding:10px 18px;font-size:14px" type="button">← 一覧に戻る</button>
+      </section>
 
-        <div id="streamBar" class="stream-bar">
-          <div class="stream-stage">
-            <div>
-              <strong id="streamTitle">ライブ配信中</strong>
-              <span id="streamMeta" class="status" style="color:#cbd5e1">待機中</span>
+      <!-- 3. トーク画面（ボタンを押したときだけ開く） -->
+      <section id="talkView" class="talk-wrap hidden">
+        <aside class="member-panel" aria-label="参加メンバー一覧">
+          <div class="member-head">
+            <span>入った人一覧</span>
+            <span id="memberCount" style="font-size:11px;color:#64748b">0人</span>
+          </div>
+          <div id="memberList" class="member-list"></div>
+        </aside>
+
+        <div class="card" id="talkCard">
+          <video id="talkBgVideo" playsinline loop preload="auto"></video>
+          <button id="soundGateBtn" class="sound-gate" type="button">🔊 タップして音声ON</button>
+
+          <div id="streamBar" class="stream-bar">
+            <div class="stream-stage">
+              <div>
+                <strong id="streamTitle">ライブ配信中</strong>
+                <span id="streamMeta" class="status" style="color:#cbd5e1">待機中</span>
+              </div>
+              <img id="streamFrame" alt="配信フレーム" />
+              <button id="streamHideBtn" class="btn" type="button">配信バー隠す</button>
             </div>
-            <img id="streamFrame" alt="配信フレーム" />
-            <button id="streamHideBtn" class="btn" type="button">配信バー隠す</button>
+          </div>
+          <div id="board" class="board"></div>
+          <form id="form" class="composer">
+            <input id="textInp" type="text" placeholder="メッセージを入力" aria-label="メッセージ" />
+            <input id="mediaUrlInp" class="inp" style="width:180px" placeholder="動画URL (.mp4)" aria-label="メディアURL" />
+            <label class="btn" style="cursor:pointer">
+              動画/画像選択
+              <input id="fileInp" type="file" accept="image/*,video/*" hidden />
+            </label>
+            <span id="fileName" class="status"></span>
+            <button type="submit" class="btn send">送信</button>
+          </form>
+          <!-- 送信ボタンの下に置くスタンプ -->
+          <div id="stampBar" class="stamp-bar" aria-label="スタンプ">
+            <button type="button" class="stamp-btn" data-stamp="🎲">🎲</button>
+            <button type="button" class="stamp-btn" data-stamp="😀">😀</button>
+            <button type="button" class="stamp-btn" data-stamp="😂">😂</button>
+            <button type="button" class="stamp-btn" data-stamp="👍">👍</button>
+            <button type="button" class="stamp-btn" data-stamp="❤️">❤️</button>
+            <button type="button" class="stamp-btn" data-stamp="🔥">🔥</button>
+            <button type="button" class="stamp-btn" data-stamp="🎉">🎉</button>
+            <button type="button" class="stamp-btn" data-stamp="🤔">🤔</button>
+            <button type="button" class="stamp-btn" data-stamp="😢">😢</button>
+            <button type="button" class="stamp-btn" data-stamp="👑">👑</button>
           </div>
         </div>
-        <div id="board" class="board"></div>
-        <form id="form" class="composer">
-          <input id="textInp" type="text" placeholder="メッセージを入力" aria-label="メッセージ" />
-          <input id="mediaUrlInp" class="inp" style="width:180px" placeholder="動画URL (.mp4)" aria-label="メディアURL" />
-          <label class="btn" style="cursor:pointer">
-            動画/画像選択
-            <input id="fileInp" type="file" accept="image/*,video/*" hidden />
-          </label>
-          <span id="fileName" class="status"></span>
-          <button type="submit" class="btn send">送信</button>
-        </form>
-      </div>
+      </section>
     </main>
   </div>
 
@@ -438,10 +476,8 @@
     const BUCKET = 'chromenote-media';
     const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // サイトを開くたびにロボット認証だけはリセット（ユーザーデータは保持）
     try { sessionStorage.removeItem('cn_robot_ok'); } catch {}
 
-    // ===== 自分デバイス（管理者）専用ロック =====
     const OWNER_KEY = 'ren-only-device-8829';
     const LOCK_FLAG = 'cn_owner_unlocked_v1';
     const bootQs = new URLSearchParams(location.search);
@@ -472,7 +508,6 @@
       return row;
     }
 
-    // ===== データ管理 =====
     const accounts = new Map();
     const reports = [];
     const blocks = [];
@@ -522,7 +557,6 @@
       }
     }
 
-    // ===== 3秒スプラッシュ → 毎回ロボット認証 → (既存データありなら直行 / なしなら登録・ログイン) =====
     const splashScreen = document.getElementById('splashScreen');
     const authGate = document.getElementById('authGate');
     const appEl = document.getElementById('app');
@@ -532,6 +566,9 @@
     const captchaChk = document.getElementById('captchaChk');
     const captchaLabel = document.getElementById('captchaLabel');
     const robotStatus = document.getElementById('robotStatus');
+    const returningBox = document.getElementById('returningBox');
+    const returningInfo = document.getElementById('returningInfo');
+    const enterSavedBtn = document.getElementById('enterSavedBtn');
     const authAfterRobot = document.getElementById('authAfterRobot');
 
     let robotPassed = false;
@@ -561,33 +598,34 @@
         captchaChk.className = 'chk done';
         captchaChk.textContent = '✓';
         captchaLabel.textContent = '確認完了';
+        robotStatus.textContent = 'ロボット認証クリア！';
+        robotStatus.classList.add('ok');
 
-        // すでにデータがある人は新規登録・ログインをスキップして即入室
         if (hasSavedAccount()) {
           const savedName = localStorage.getItem('cn_name').trim();
-          const savedPass = localStorage.getItem('cn_pass').trim();
           if (bannedNames.has(savedName)) {
-            robotStatus.textContent = '利用停止中のアカウントです。';
+            enterSavedBtn.disabled = true;
             setGateMsg('このアカウントは管理者により利用停止されています。');
             return;
           }
-          robotStatus.textContent = `おかえり、${savedName}！そのまま入室します...`;
-          robotStatus.classList.add('ok');
-          setTimeout(() => openMainApp(savedName, savedPass), 250);
+          enterSavedBtn.disabled = false;
+          setGateMsg('下のボタンを押して一覧へ進んでね。', true);
           return;
         }
 
-        // はじめての人だけ登録・ログイン欄を解除
-        robotStatus.textContent = 'ロボット認証クリア！下の登録・ログインから進んでね。';
-        robotStatus.classList.add('ok');
         authAfterRobot.classList.remove('locked');
         setGateMsg('');
-      }, 750);
+      }, 650);
     }
 
     captchaBox.addEventListener('click', runRobotCheck);
     captchaBox.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); runRobotCheck(); }
+    });
+
+    enterSavedBtn.addEventListener('click', () => {
+      if (!robotPassed || !hasSavedAccount()) return;
+      openMainApp(localStorage.getItem('cn_name').trim(), localStorage.getItem('cn_pass').trim());
     });
 
     setTimeout(async () => {
@@ -596,20 +634,20 @@
       await loadDirectory();
       authGate.classList.remove('hidden');
 
-      // すでにデータがある人は最初から新規登録・ログイン欄を非表示にする
       if (hasSavedAccount()) {
-        authAfterRobot.classList.add('hidden');
         const savedName = localStorage.getItem('cn_name').trim();
-        robotStatus.textContent = `おかえり、${savedName}！ロボット認証を押すとそのまま入れます。`;
+        returningBox.classList.remove('hidden');
+        returningInfo.textContent = `名前: ${savedName}（登録・ログイン不要）`;
+        authAfterRobot.classList.add('hidden');
         if (bannedNames.has(savedName)) {
           setGateMsg('このアカウントは管理者により利用停止されています。');
         }
       } else {
+        returningBox.classList.add('hidden');
         authAfterRobot.classList.remove('hidden');
       }
     }, 3000);
 
-    // ===== 認証画面タブ切替 =====
     const tabRegister = document.getElementById('tabRegister');
     const tabLogin = document.getElementById('tabLogin');
     const registerPane = document.getElementById('registerPane');
@@ -637,7 +675,6 @@
     });
     document.getElementById('backToAuthBtn').addEventListener('click', () => showAuthMode('login'));
 
-    // 新規登録
     document.getElementById('regSubmitBtn').addEventListener('click', async () => {
       if (!robotPassed) return setGateMsg('先にロボット認証をチェックしてね。');
       const name = document.getElementById('regName').value.trim();
@@ -654,7 +691,6 @@
       openMainApp(name, pass);
     });
 
-    // スマホ変更ログイン（パスワードでアカウントに入る）
     document.getElementById('loginSubmitBtn').addEventListener('click', async () => {
       if (!robotPassed) return setGateMsg('先にロボット認証をチェックしてね。');
       const pass = document.getElementById('loginPass').value.trim();
@@ -672,7 +708,6 @@
       openMainApp(found.name, pass);
     });
 
-    // パスワード忘れ・管理者とやり取りトーク
     let recSessionId = localStorage.getItem('cn_rec_sid') || ('rec_' + crypto.randomUUID().slice(0, 8));
     localStorage.setItem('cn_rec_sid', recSessionId);
     const recChatBox = document.getElementById('recChatBox');
@@ -735,6 +770,15 @@
       }
     }).subscribe();
 
+    function showView(viewName) {
+      document.getElementById('homeView').classList.toggle('hidden', viewName !== 'home');
+      document.getElementById('shopView').classList.toggle('hidden', viewName !== 'shop');
+      document.getElementById('talkView').classList.toggle('hidden', viewName !== 'talk');
+      document.getElementById('goHomeBtn').classList.toggle('active', viewName === 'home');
+      document.getElementById('goShopBtn').classList.toggle('active', viewName === 'shop');
+      document.getElementById('goTalkBtn').classList.toggle('active', viewName === 'talk');
+    }
+
     function openMainApp(userName, userPass) {
       if (!robotPassed) return setGateMsg('先にロボット認証をチェックしてね。');
       authGate.classList.add('hidden');
@@ -743,6 +787,7 @@
         appBooted = true;
         bootChromeNote(userName, userPass);
       }
+      showView('home');
     }
 
     function bootChromeNote(initialUserName) {
@@ -758,6 +803,7 @@
       const form = document.getElementById('form');
       const dynamicBtns = document.getElementById('dynamicBtns');
       const blackoutLayer = document.getElementById('blackoutLayer');
+      const homeMemberList = document.getElementById('homeMemberList');
       const memberListEl = document.getElementById('memberList');
       const memberCountEl = document.getElementById('memberCount');
       const adminOpenBtn = document.getElementById('adminOpenBtn');
@@ -794,6 +840,13 @@
       roomSel.value = [...roomSel.options].some((o) => o.value === initRoom) ? initRoom : 'main';
       localStorage.setItem('cn_room', roomSel.value);
 
+      document.getElementById('goHomeBtn').addEventListener('click', () => showView('home'));
+      document.getElementById('goShopBtn').addEventListener('click', () => showView('shop'));
+      document.getElementById('goTalkBtn').addEventListener('click', () => showView('talk'));
+      document.getElementById('openMainTalkBtn').addEventListener('click', () => showView('talk'));
+      document.getElementById('openShopBtn').addEventListener('click', () => showView('shop'));
+      document.getElementById('backFromShopBtn').addEventListener('click', () => showView('home'));
+
       function buildPairingUrl() {
         const u = new URL(location.href);
         u.searchParams.set('room', roomSel.value);
@@ -807,8 +860,33 @@
         const me = nameInp.value.trim();
         const arr = [...accounts.values()].sort((a, b) => new Date(b.lastSeen) - new Date(a.lastSeen));
         memberCountEl.textContent = `${arr.length}人`;
+        document.getElementById('homeMemberCount').textContent = `${arr.length}人`;
         memberListEl.innerHTML = '';
+        homeMemberList.innerHTML = '';
+
         for (const acc of arr) {
+          // 横並び一覧カード
+          const hCard = document.createElement('div');
+          hCard.className = 'home-member' + (acc.banned ? ' banned' : '');
+          hCard.innerHTML = `
+            <div class="home-member-top">
+              <div class="home-avatar" style="${acc.banned ? 'background:#dc2626' : ''}">${(acc.name || '?').slice(0, 1)}</div>
+              <div style="min-width:0">
+                <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${acc.name}${acc.name === me ? '（自分）' : ''}${acc.banned ? ' [停止中]' : ''}</div>
+                <div style="font-size:11px;color:#64748b">${new Date(acc.lastSeen).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
+              </div>
+            </div>`;
+          const hActs = document.createElement('div');
+          hActs.className = 'home-member-actions';
+          const hTalkBtn = document.createElement('button');
+          hTalkBtn.className = 'btn mini send';
+          hTalkBtn.textContent = 'トークを開く';
+          hTalkBtn.addEventListener('click', () => showView('talk'));
+          hActs.appendChild(hTalkBtn);
+          hCard.appendChild(hActs);
+          homeMemberList.appendChild(hCard);
+
+          // トーク画面サイドパネル
           const item = document.createElement('div');
           item.className = 'member-item' + (acc.banned ? ' banned' : '');
 
@@ -840,12 +918,8 @@
             blkBtn.className = 'btn mini ' + (isBlocked ? 'active' : 'warn');
             blkBtn.textContent = isBlocked ? 'ブロック解除' : 'ブロック';
             blkBtn.addEventListener('click', async () => {
-              if (myLocalBlocks.has(acc.name)) {
-                myLocalBlocks.delete(acc.name);
-              } else {
-                myLocalBlocks.add(acc.name);
-                try { await sendCmd('block_user', { target: acc.name }); } catch {}
-              }
+              if (myLocalBlocks.has(acc.name)) myLocalBlocks.delete(acc.name);
+              else { myLocalBlocks.add(acc.name); try { await sendCmd('block_user', { target: acc.name }); } catch {} }
               localStorage.setItem('cn_my_blocks_v1', JSON.stringify([...myLocalBlocks]));
               renderMembers();
             });
@@ -857,10 +931,7 @@
             repBtn.addEventListener('click', async () => {
               const reason = prompt(`${acc.name} さんを通報する理由を入力してね:`);
               if (!reason) return;
-              try {
-                await sendCmd('report_user', { target: acc.name, reason });
-                alert('管理者に通報を送りました。');
-              } catch {}
+              try { await sendCmd('report_user', { target: acc.name, reason }); alert('管理者に通報を送りました。'); } catch {}
             });
             acts.appendChild(repBtn);
 
@@ -869,16 +940,11 @@
               banBtn.className = 'btn mini admin';
               banBtn.textContent = acc.banned ? '停止解除' : 'サイト追放';
               banBtn.addEventListener('click', async () => {
-                if (acc.banned) {
-                  await sendCmd('user_unban', { target: acc.name });
-                } else {
-                  if (!confirm(`${acc.name} さんをサイトに入れないようにする？`)) return;
-                  await sendCmd('user_ban', { target: acc.name });
-                }
+                if (acc.banned) await sendCmd('user_unban', { target: acc.name });
+                else { if (!confirm(`${acc.name} さんをサイトに入れないようにする？`)) return; await sendCmd('user_ban', { target: acc.name }); }
               });
               acts.appendChild(banBtn);
             }
-
             item.appendChild(acts);
           }
           memberListEl.appendChild(item);
@@ -901,9 +967,7 @@
             btn.className = 'btn mini ' + (acc.banned ? '' : 'danger');
             btn.style.alignSelf = 'flex-start';
             btn.textContent = acc.banned ? '停止解除する' : 'この人を入れなくする（BAN）';
-            btn.addEventListener('click', async () => {
-              await sendCmd(acc.banned ? 'user_unban' : 'user_ban', { target: acc.name });
-            });
+            btn.addEventListener('click', async () => sendCmd(acc.banned ? 'user_unban' : 'user_ban', { target: acc.name }));
             row.appendChild(btn);
             adminBody.appendChild(row);
           }
@@ -934,9 +998,7 @@
             const box = document.createElement('div');
             box.className = 'admin-row';
             const hint = list.find((x) => x.nameHint)?.nameHint || '名前未記入';
-            const title = document.createElement('div');
-            title.innerHTML = `<strong>相談スレッド（${hint}）</strong> <span style="font-size:11px;color:#64748b">${sid}</span>`;
-            box.appendChild(title);
+            box.innerHTML = `<div><strong>相談スレッド（${hint}）</strong> <span style="font-size:11px;color:#64748b">${sid}</span></div>`;
             const chat = document.createElement('div');
             chat.className = 'recovery-chat';
             for (const m of list) {
@@ -949,15 +1011,10 @@
             const rRow = document.createElement('div');
             rRow.style.display = 'flex'; rRow.style.gap = '6px';
             const inp = document.createElement('input');
-            inp.className = 'inp'; inp.style.flex = '1'; inp.placeholder = '返信（パスワードを教えるなど）';
+            inp.className = 'inp'; inp.style.flex = '1'; inp.placeholder = '返信';
             const btn = document.createElement('button');
             btn.className = 'btn send'; btn.textContent = '返信';
-            btn.addEventListener('click', async () => {
-              const text = inp.value.trim();
-              if (!text) return;
-              inp.value = '';
-              await sendCmd('pw_recovery_msg', { session_id: sid, role: 'admin', text });
-            });
+            btn.addEventListener('click', async () => { const text = inp.value.trim(); if (!text) return; inp.value = ''; await sendCmd('pw_recovery_msg', { session_id: sid, role: 'admin', text }); });
             rRow.appendChild(inp); rRow.appendChild(btn);
             box.appendChild(rRow);
             adminBody.appendChild(box);
@@ -969,9 +1026,7 @@
       document.getElementById('adminCloseBtn').addEventListener('click', () => adminModal.classList.remove('open'));
       document.querySelectorAll('[data-atab]').forEach((b) => b.addEventListener('click', () => {
         document.querySelectorAll('[data-atab]').forEach((x) => x.classList.remove('active'));
-        b.classList.add('active');
-        currentAdminTab = b.dataset.atab;
-        renderAdminPanel();
+        b.classList.add('active'); currentAdminTab = b.dataset.atab; renderAdminPanel();
       }));
 
       const msgElements = new Map();
@@ -990,9 +1045,7 @@
         list.push({ key, id: row.id || Date.now(), who: row.who || '自分', created_at: row.created_at || new Date().toISOString(), payload: p });
         localStorage.setItem(getChatBackupKey(), JSON.stringify(list.slice(-300)));
       }
-      function removeChatBackupItem(key) {
-        localStorage.setItem(getChatBackupKey(), JSON.stringify(loadChatBackup().filter((x) => (x.payload?.msg_id || x.key) !== key)));
-      }
+      function removeChatBackupItem(key) { localStorage.setItem(getChatBackupKey(), JSON.stringify(loadChatBackup().filter((x) => (x.payload?.msg_id || x.key) !== key))); }
       function clearChatBackup() { localStorage.removeItem(getChatBackupKey()); }
 
       async function sendCmd(op, extra = {}) {
@@ -1192,7 +1245,8 @@
         delBtn.type = 'button'; delBtn.className = 'btn mini danger'; delBtn.textContent = '削除';
         delBtn.addEventListener('click', async () => { removeMessageByKey(key); try { await sendCmd('delete_msg', { target_msg_id: key }); } catch {} });
         metaRow.appendChild(meta); metaRow.appendChild(delBtn);
-        const b = document.createElement('div'); b.className = 'b';
+        const b = document.createElement('div');
+        b.className = 'b' + (p.stamp ? ' stamp-only' : '');
         if (p.text) b.appendChild(document.createTextNode(p.text));
         const mediaUrl = p.image || p.video || (isHttpUrl(p.text) ? p.text.trim() : '');
         if (mediaUrl && isHttpUrl(mediaUrl)) {
@@ -1314,6 +1368,14 @@
       document.getElementById('wipeAllBtn').addEventListener('click', async () => { if (!confirm('全消しする？')) return; board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); clearChatBackup(); clearCanvasLocal(); stopTalkBgVideo(); try { await sendCmd('wipe_all'); } catch {} });
       document.getElementById('copyUrlBtn').addEventListener('click', async () => { const u = buildPairingUrl(); try { await navigator.clipboard.writeText(u); statusEl.textContent = 'リンクコピー済'; } catch { prompt('コピー:', u); } });
       document.getElementById('lineShareBtn').addEventListener('click', () => { window.open(`https://line.me/R/msg/text/?${encodeURIComponent('renダイストーク: ' + buildPairingUrl())}`, '_blank', 'noopener'); });
+
+      // スタンプ送信（送信ボタンの下のバーから即送信）
+      document.querySelectorAll('#stampBar [data-stamp]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const stamp = btn.dataset.stamp;
+          await sendCmd('say', { msg_id: 'msg_' + crypto.randomUUID().slice(0, 8), text: stamp, stamp: true });
+        });
+      });
 
       let pendingFile = null;
       fileInp.addEventListener('change', () => { pendingFile = fileInp.files?.[0] || null; fileNameEl.textContent = pendingFile ? pendingFile.name : ''; });
