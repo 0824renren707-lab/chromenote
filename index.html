@@ -1,1004 +1,1360 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>トークライン Pro（相手別トークルーム・全機能版）</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>renダイストーク</title>
+  <meta name="description" content="renダイストーク — リアルタイム共有チャット・絵キャンバス・背景動画・投票" />
+
+  <!-- OGP（LINE / Discord / Slack / Facebook など） -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="renダイストーク" />
+  <meta property="og:title" content="renダイストーク" />
+  <meta property="og:description" content="リアルタイム共有チャット・絵キャンバス・背景動画・投票" />
+  <meta property="og:url" content="https://0824renren707-lab.github.io/chromenote/" />
+  <meta property="og:image" content="https://0824renren707-lab.github.io/chromenote/%E3%83%8D%E3%82%AA%E3%83%B3%E8%BC%9D%E3%81%8F%E3%83%80%E3%82%A4%E3%82%B9%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3.png?v=4" />
+  <meta property="og:image:alt" content="renダイストーク アイコン" />
+
+  <!-- X (Twitter) カード -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="renダイストーク" />
+  <meta name="twitter:description" content="リアルタイム共有チャット・絵キャンバス・背景動画・投票" />
+  <meta name="twitter:image" content="https://0824renren707-lab.github.io/chromenote/%E3%83%8D%E3%82%AA%E3%83%B3%E8%BC%9D%E3%81%8F%E3%83%80%E3%82%A4%E3%82%B9%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3.png?v=4" />
+
+  <!-- ファビコン・ホーム画面アイコン -->
+  <link rel="icon" type="image/png" href="./%E3%83%8D%E3%82%AA%E3%83%B3%E8%BC%9D%E3%81%8F%E3%83%80%E3%82%A4%E3%82%B9%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3.png?v=4" />
+  <link rel="apple-touch-icon" href="./%E3%83%8D%E3%82%AA%E3%83%B3%E8%BC%9D%E3%81%8F%E3%83%80%E3%82%A4%E3%82%B9%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3.png?v=4" />
   <style>
-    :root {
-      --bg: #eef2f6;
-      --panel: #ffffff;
-      --panel-2: #f8fafc;
-      --line: #dce3ec;
-      --text: #161b22;
-      --muted: #5f6b7a;
-      --accent: #06c755;
-      --accent-dark: #05a847;
-      --accent-soft: #e6f9ee;
-      --danger: #e11d48;
-      --warn: #d97706;
-      --bubble-out: #06c755;
-      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    *{box-sizing:border-box}
+    html,body{margin:0;height:100%;background:#ECEAE3;font-family:sans-serif;color:#111}
+    .hidden{display:none!important}
+
+    /* 3秒スプラッシュ画面 */
+    #splashScreen{
+      position:fixed;inset:0;z-index:2000;
+      background:radial-gradient(circle at center,#0b2a66 0%,#030b1f 75%);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+      color:#fff;text-align:center;
+      transition:opacity .45s ease;
+    }
+    #splashScreen.fade-out{opacity:0;pointer-events:none}
+    #splashScreen img{
+      width:140px;height:140px;border-radius:30px;
+      box-shadow:0 0 36px rgba(56,189,248,.65);
+      animation:splashPop .7s ease-out;
+    }
+    #splashScreen h1{
+      margin:0;font-size:32px;letter-spacing:.05em;
+      text-shadow:0 0 18px rgba(56,189,248,.85);
+    }
+    #splashBarWrap{width:180px;height:6px;background:rgba(255,255,255,.2);border-radius:999px;overflow:hidden}
+    #splashBar{height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#a855f7);animation:splashLoad 3s linear forwards}
+    @keyframes splashPop{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}
+    @keyframes splashLoad{from{width:0}to{width:100%}}
+
+    /* 認証・ログイン・ロビー画面 */
+    .gate-wrap{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px}
+    .gate-card{width:100%;max-width:420px;background:#fff;border:1px solid #d5d2c8;border-radius:16px;padding:22px;box-shadow:0 10px 28px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:12px}
+    .gate-card h1{margin:0;font-size:19px;display:flex;align-items:center;gap:8px}
+    .gate-card h1 img{width:28px;height:28px;border-radius:7px}
+    .gate-sub{margin:0;font-size:12.5px;color:#555;line-height:1.5}
+
+    .robot-box{
+      border:1px solid #cbd5e1;background:#f8fafc;border-radius:12px;
+      padding:12px 14px;display:flex;flex-direction:column;gap:8px;
+    }
+    .captcha-box{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;user-select:none}
+    .captcha-left{display:flex;align-items:center;gap:12px}
+    .chk{width:28px;height:28px;border:2px solid #94a3b8;border-radius:4px;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;flex-shrink:0}
+    .chk.loading{border-color:transparent;border-top-color:#2563eb;border-right-color:#2563eb;border-radius:50%;animation:spin .8s linear infinite}
+    .chk.done{background:#16a34a;border-color:#16a34a}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .captcha-badge{font-size:10px;color:#64748b;text-align:right;line-height:1.25}
+    .robot-status{font-size:12px;color:#475569;font-weight:700}
+    .robot-status.ok{color:#15803d}
+
+    .auth-after-robot.locked{opacity:.48;pointer-events:none;filter:grayscale(.35)}
+    .returning-box{
+      border:1px solid #bbf7d0;background:#f0fdf4;border-radius:12px;
+      padding:14px;display:flex;flex-direction:column;gap:8px;
     }
 
-    body[data-theme="dark"] {
-      --bg: #0f141b;
-      --panel: #171f2b;
-      --panel-2: #1e2837;
-      --line: #2c394d;
-      --text: #e6edf3;
-      --muted: #93a1b5;
-      --accent-soft: rgba(6, 199, 85, 0.16);
-      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    .tab-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#f1f5f9;padding:4px;border-radius:10px}
+    .tab-btn{border:0;background:transparent;padding:8px;border-radius:8px;font-weight:700;font-size:12.5px;cursor:pointer;color:#475569}
+    .tab-btn.active{background:#fff;color:#0f172a;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+    .field-lbl{font-size:12px;font-weight:700;color:#334155;margin-bottom:2px;display:block}
+    .gate-inp,.gate-ta{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;font-size:14px;background:#fff;color:#111}
+    .gate-ta{min-height:76px;resize:vertical}
+    .gate-msg{min-height:18px;font-size:12px;color:#b91c1c;font-weight:700}
+    .gate-msg.ok{color:#15803d}
+    .gate-btn{width:100%;border:0;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:700;background:#16a34a;color:#fff;cursor:pointer}
+    .gate-btn.blue{background:#2563eb}
+    .gate-btn.sub{background:#e2e8f0;color:#1e293b}
+    .gate-link{background:none;border:0;color:#2563eb;font-size:12.5px;font-weight:700;cursor:pointer;text-align:center;text-decoration:underline}
+
+    .app{display:flex;flex-direction:column;height:100dvh;max-width:1280px;margin:0 auto;overflow:hidden}
+    header{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#f5f4ef;border-bottom:1px solid #dbd8cf;gap:8px;flex-wrap:wrap}
+    .hleft,.right{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .inp,.sel{border:1px solid #c7c3b8;border-radius:8px;padding:6px 8px;font-size:12px;background:#fff;color:#111}
+    .btn{border:1px solid #c7c3b8;border-radius:10px;padding:6px 10px;font-weight:700;font-size:12px;cursor:pointer;line-height:1;background:#efeee9;color:#111}
+    .btn.active{outline:2px solid #2563eb;background:#dbeafe}
+    .btn.danger{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
+    .btn.warn{background:#fef3c7;color:#92400e;border-color:#fcd34d}
+    .btn.admin{background:#7c3aed;color:#fff;border-color:#6d28d9}
+    .btn.live{background:#dc2626;color:#fff;border-color:#b91c1c}
+    .btn.mini{padding:3px 7px;font-size:11px;border-radius:7px;opacity:.92}
+
+    main{flex:1;min-height:0;padding:8px;display:flex;gap:8px;overflow:hidden}
+    .card{position:relative;flex:1;min-width:0;min-height:0;background:#fff;border-radius:14px;padding:8px;display:flex;flex-direction:column;overflow:hidden;gap:8px}
+    .card > :not(#talkBgVideo){position:relative;z-index:1}
+
+    .member-panel{width:245px;flex-shrink:0;background:#fff;border-radius:14px;display:flex;flex-direction:column;overflow:hidden;border:1px solid #dbd8cf}
+    .member-head{padding:10px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-weight:700;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+    .member-list{flex:1;overflow:auto;padding:6px;display:flex;flex-direction:column;gap:6px}
+    .member-item{display:flex;flex-direction:column;gap:5px;padding:8px 10px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0}
+    .member-item.banned{background:#fef2f2;border-color:#fca5a5}
+    .member-top{display:flex;align-items:center;gap:8px}
+    .member-avatar{width:34px;height:34px;border-radius:50%;background:#06c755;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0}
+    .member-info{min-width:0;flex:1}
+    .member-name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .member-time{font-size:10.5px;color:#64748b}
+    .member-actions{display:flex;gap:4px;flex-wrap:wrap}
+
+    @media (max-width:820px){
+      main{flex-direction:column}
+      .member-panel{width:100%;max-height:170px}
     }
 
-    body[data-theme="sakura"] {
-      --bg: #fff5f8;
-      --panel: #ffffff;
-      --panel-2: #fff0f5;
-      --line: #f5d0de;
-      --text: #2d1420;
-      --muted: #8c5a70;
-      --accent: #ec4899;
-      --accent-dark: #db2777;
-      --accent-soft: #fce7f3;
-      --bubble-out: #ec4899;
-    }
+    #talkBgVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;display:none;pointer-events:none;border-radius:14px}
+    #talkBgVideo.active{display:block}
+    .card.video-bg-active .board{background:rgba(15,23,42,.32)!important}
+    .card.video-bg-active .composer{background:rgba(255,255,255,.88);padding:6px;border-radius:12px}
 
-    body[data-theme="ocean"] {
-      --bg: #ecf6fc;
-      --panel: #ffffff;
-      --panel-2: #f0f9ff;
-      --line: #bae6fd;
-      --text: #0f2942;
-      --muted: #4b6e8d;
-      --accent: #0284c7;
-      --accent-dark: #0369a1;
-      --accent-soft: #e0f2fe;
-      --bubble-out: #0284c7;
-    }
+    .sound-gate{position:absolute;right:18px;bottom:118px;z-index:20;display:none;align-items:center;gap:8px;background:#dc2626;color:#fff;border:0;border-radius:999px;padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+    .sound-gate.show{display:flex}
 
-    * { box-sizing: border-box; }
-    html, body { height: 100%; margin: 0; }
-    body {
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
+    .stream-bar{display:none;align-items:center;justify-content:space-between;gap:8px;background:#0f172a;color:#f8fafc;padding:8px 12px;border-radius:12px;flex-wrap:wrap}
+    .stream-bar.active{display:flex}
+    .stream-stage{display:flex;align-items:center;gap:10px;width:100%;justify-content:space-between;flex-wrap:wrap}
+    .stream-stage img{max-height:190px;max-width:100%;border-radius:8px;background:#000;object-fit:contain}
 
-    /* 管理者通知バナー */
-    .admin-banner {
-      background: #111827;
-      color: #f9fafb;
-      font-size: 12px;
-      padding: 6px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      z-index: 30;
+    .board{flex:1;min-height:0;overflow:auto;background:#7c96b4;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+    .board.glitch-demo{animation:glitchJitter .18s infinite;filter:contrast(1.4) hue-rotate(25deg)}
+    @keyframes glitchJitter{
+      0%{transform:translate(0,0)}25%{transform:translate(-3px,1px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,-1px)}100%{transform:translate(0,0)}
     }
-    .admin-banner .tag {
-      background: var(--accent);
-      color: #fff;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 999px;
-      font-size: 11px;
-      margin-right: 6px;
-    }
+    .msg{max-width:85%;align-self:flex-start;display:flex;flex-direction:column;gap:2px}
+    .msg.me{align-self:flex-end;align-items:flex-end}
+    .meta-row{display:flex;align-items:center;gap:6px;padding:0 4px}
+    .meta{font-size:11px;color:#eef3f8}
+    .b{display:inline-block;padding:10px 14px;border-radius:16px;background:#fff;color:#111;word-break:break-word;white-space:pre-wrap;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+    .msg.me .b{background:#a6e37d;color:#111}
+    .b.stamp-only{font-size:34px;line-height:1.15;padding:6px 12px;background:transparent;box-shadow:none}
+    .b img,.b video{display:block;max-width:min(360px,70vw);max-height:360px;border-radius:10px;margin-top:6px;object-fit:contain;background:#000}
 
-    /* トップナビ */
-    .topnav {
-      background: var(--panel);
-      border-bottom: 1px solid var(--line);
-      padding: 8px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      z-index: 20;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; }
-    .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-    .tab-btn {
-      border: 1px solid var(--line);
-      background: var(--panel-2);
-      color: var(--text);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .tab-btn.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-    .nav-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .composer{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+    .composer input[type="text"]{flex:1;min-width:180px;border:1px solid #c7c3b8;border-radius:10px;padding:9px 12px;font-size:14px}
+    .send{background:#16a34a;color:#fff;border-color:#15803d}
+    .line-btn{background:#06c755;color:#fff;border-color:#05a847}
+    .status{font-size:12px;color:#444;padding:2px 4px}
 
-    .btn {
-      border: 1px solid var(--line);
-      background: var(--panel);
-      color: var(--text);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 12px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
+    /* 送信ボタンの下に置くスタンプバー */
+    .stamp-bar{
+      display:flex;align-items:center;gap:6px;overflow-x:auto;
+      padding:6px 8px;background:#f5f4ef;border:1px solid #dbd8cf;border-radius:12px;
     }
-    .btn:hover { background: var(--panel-2); }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
-    .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
-    select, input[type="text"], textarea {
-      border: 1px solid var(--line);
-      background: var(--panel);
-      color: var(--text);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 13px;
+    .stamp-btn{
+      border:1px solid #d5d2c8;background:#fff;border-radius:10px;
+      padding:5px 10px;font-size:20px;line-height:1;cursor:pointer;flex-shrink:0;
+      transition:transform .08s ease,background .12s ease;
     }
+    .stamp-btn:hover{background:#e2e8f0;transform:translateY(-1px)}
+    .stamp-btn:active{transform:scale(.94)}
 
-    /* メインビュー */
-    .view { display: none; flex: 1; min-height: 0; }
-    .view.active { display: flex; }
+    .canvas-modal,.admin-modal,.poll-modal{position:fixed;inset:0;z-index:120;background:rgba(15,23,42,.65);display:none;align-items:center;justify-content:center;padding:14px}
+    .canvas-modal.open,.admin-modal.open,.poll-modal.open{display:flex}
+    .canvas-modal{flex-direction:column;gap:8px;z-index:60}
+    .canvas-bar{display:flex;align-items:center;gap:8px;background:#f5f4ef;padding:8px 12px;border-radius:12px;flex-wrap:wrap;width:100%}
+    .canvas-stage{position:relative;flex:1;min-height:0;width:100%;background:#fff;border-radius:12px;overflow:hidden}
+    .canvas-stage canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 
-    /* トーク画面レイアウト */
-    #view-chat {
-      display: none;
-      grid-template-columns: 300px 1fr 310px;
-      width: 100%;
-      height: 100%;
-    }
-    #view-chat.active { display: grid; }
+    .admin-card{width:min(680px,100%);max-height:86dvh;background:#fff;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+    .admin-head{padding:12px 16px;background:#4c1d95;color:#fff;display:flex;justify-content:space-between;align-items:center;font-weight:700}
+    .admin-tabs{display:flex;gap:6px;padding:8px 12px;background:#f5f3ff;border-bottom:1px solid #ddd6fe;flex-wrap:wrap}
+    .admin-body{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;font-size:13px}
+    .admin-row{border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#f8fafc;display:flex;flex-direction:column;gap:4px}
+    .recovery-chat{border:1px solid #cbd5e1;border-radius:10px;background:#7c96b4;padding:10px;max-height:200px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+    .rec-msg{background:#fff;color:#111;padding:7px 10px;border-radius:10px;font-size:12.5px;max-width:88%;align-self:flex-start}
+    .rec-msg.me{background:#a6e37d;align-self:flex-end}
 
-    aside, .subpanel {
-      background: var(--panel);
-      border-right: 1px solid var(--line);
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-    }
-    .subpanel { border-right: none; border-left: 1px solid var(--line); }
+    #blackoutLayer{position:fixed;inset:0;z-index:9999;background:#000;display:none}
+    #pollBadge{position:fixed;top:64px;right:18px;z-index:40;background:rgba(15,23,42,.9);color:#fff;padding:8px 12px;border-radius:12px;font-size:11px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.28);min-width:155px}
+    .poll-card{background:#fff;color:#111;width:min(360px,100%);border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.35);text-align:center}
+    .poll-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+    .poll-btns button{padding:11px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#111;font-weight:700;font-size:15px;cursor:pointer}
+    #cnTimerBox{position:fixed;bottom:118px;left:18px;z-index:40;background:rgba(15,23,42,.92);color:#fff;padding:9px 13px;border-radius:12px;font-size:13px;font-weight:700;display:none}
 
-    .panel-head {
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--line);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-weight: 700;
-      font-size: 13px;
-    }
-
-    .chat-list { list-style: none; margin: 0; padding: 8px; overflow-y: auto; flex: 1; }
-    .chat-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 9px 10px;
-      border-radius: 10px;
-      cursor: pointer;
-      margin-bottom: 4px;
-    }
-    .chat-item:hover { background: var(--panel-2); }
-    .chat-item.active { background: var(--accent-soft); }
-
-    .avatar {
-      width: 40px; height: 40px; border-radius: 50%;
-      display: grid; place-items: center; color: #fff; font-weight: 800; flex-shrink: 0;
-    }
-    .chat-meta { min-width: 0; flex: 1; }
-    .chat-top { display: flex; justify-content: space-between; gap: 6px; }
-    .chat-name { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .chat-time { font-size: 11px; color: var(--muted); }
-    .chat-preview { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-
-    /* 中央トークルーム */
-    .room-main {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-      overflow: hidden;
-      background: var(--bg);
-    }
-    .bg-media-layer {
-      position: absolute;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-      overflow: hidden;
-    }
-    .bg-media-layer video, .bg-media-layer img {
-      width: 100%; height: 100%; object-fit: cover; opacity: 0.28;
-    }
-    .room-header, .messages, .composer-wrap { position: relative; z-index: 1; }
-
-    .room-header {
-      background: color-mix(in srgb, var(--panel) 90%, transparent);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--line);
-      padding: 10px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .room-title-wrap { display: flex; align-items: center; gap: 10px; }
-    .room-title { font-weight: 800; font-size: 15px; }
-    .room-sub { font-size: 11px; color: var(--muted); }
-
-    .messages {
-      flex: 1;
-      overflow-y: auto;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .msg-row { display: flex; flex-direction: column; max-width: 74%; }
-    .msg-row.me { align-self: flex-end; align-items: flex-end; }
-    .msg-row.them { align-self: flex-start; align-items: flex-start; }
-    .bubble {
-      padding: 10px 13px;
-      border-radius: 14px;
-      font-size: 14px;
-      line-height: 1.45;
-      box-shadow: var(--shadow);
-      word-break: break-word;
-    }
-    .msg-row.them .bubble { background: var(--panel); color: var(--text); border-top-left-radius: 4px; }
-    .msg-row.me .bubble { background: var(--bubble-out); color: #fff; border-top-right-radius: 4px; }
-    .bubble img.sticker-img { width: 84px; height: 84px; display: block; }
-    .bubble img.snap-img, .bubble video.snap-vid { max-width: 260px; border-radius: 10px; display: block; }
-    .msg-time { font-size: 11px; color: var(--muted); margin-top: 3px; }
-
-    /* コンポーザ + 送信ボタン下のスタンプバー */
-    .composer-wrap {
-      background: color-mix(in srgb, var(--panel) 94%, transparent);
-      border-top: 1px solid var(--line);
-      padding: 10px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .composer-row { display: flex; gap: 8px; }
-    .composer-row input { flex: 1; border-radius: 999px; padding: 10px 14px; }
-    .composer-row .send-btn {
-      border: none; background: var(--accent); color: #fff; font-weight: 800;
-      border-radius: 999px; padding: 0 20px; cursor: pointer;
-    }
-    .stamp-bar-under-send {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 2px;
-    }
-    .stamp-chip {
-      border: 1px solid var(--line);
-      background: var(--panel-2);
-      border-radius: 999px;
-      padding: 3px 9px;
-      font-size: 12px;
-      cursor: pointer;
-      white-space: nowrap;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .stamp-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
-
-    /* 右パネル：ツール（配信・録画・スクショ・キャンバス・投票） */
-    .tools-scroll { padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-    .card {
-      border: 1px solid var(--line);
-      background: var(--panel-2);
-      border-radius: 12px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .card h3 { margin: 0; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .media-box {
-      width: 100%; aspect-ratio: 16/9; background: #0b0f16; border-radius: 8px;
-      overflow: hidden; display: grid; place-items: center; color: #94a3b8; font-size: 12px;
-    }
-    .media-box video, .media-box img { width: 100%; height: 100%; object-fit: cover; }
-    canvas#drawCanvas {
-      width: 100%; height: 160px; background: #fff; border-radius: 8px; border: 1px solid var(--line);
-      touch-action: none; cursor: crosshair;
-    }
-    .row-gap { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-
-    /* 横並び一覧ビュー */
-    #view-grid { flex-direction: column; padding: 18px; gap: 14px; overflow-y: auto; width: 100%; }
-    .grid-rooms {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 14px;
-    }
-    .room-card {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      box-shadow: var(--shadow);
-    }
-
-    /* スタンプショップビュー */
-    #view-shop { flex-direction: column; padding: 18px; gap: 14px; overflow-y: auto; width: 100%; }
-    .shop-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-      gap: 14px;
-    }
-    .shop-item {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      text-align: center;
-    }
-    .shop-item img { width: 80px; height: 80px; }
-
-    .badge-owned {
-      background: var(--accent-soft);
-      color: var(--accent-dark);
-      font-weight: 700;
-      font-size: 11px;
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-
-    @media (max-width: 1050px) {
-      #view-chat.active { grid-template-columns: 240px 1fr; }
-      .subpanel { display: none; }
-    }
-    @media (max-width: 720px) {
-      #view-chat.active { grid-template-columns: 1fr; grid-template-rows: 190px 1fr; }
-      aside { border-right: none; border-bottom: 1px solid var(--line); }
-    }
+    body.theme-retro .board{background:#0b192c;color:#7ef9a9}
+    body.theme-retro .b{background:#12291e;color:#9effbf;border:1px solid #2b6e49}
+    body.theme-retro .msg.me .b{background:#1d4a36;color:#d6ffe4}
+    body.theme-neon .board{background:radial-gradient(circle at top,#2a124a,#090d1f 70%)}
+    body.theme-neon .b{background:#171c36;color:#e0f2fe;border:1px solid #38bdf8}
+    body.theme-neon .msg.me .b{background:#3b1d6e;color:#fdf4ff;border:1px solid #e879f9}
+    body.theme-paper .board{background:#d9cbb8}
+    body.theme-paper .b{background:#FBF7EF;color:#2c241b;border:1px solid #c7b8a3}
+    body.theme-paper .msg.me .b{background:#e7dfc8;color:#2c241b}
   </style>
 </head>
-<body data-theme="light">
-  <!-- 管理者通知バー -->
-  <div class="admin-banner">
-    <div><span class="tag">管理者通知</span><span id="adminNoticeText">相手別トークルーム分離モード稼働中（全データはブラウザ内に保存）</span></div>
-    <button class="btn" id="editNoticeBtn" type="button" style="padding:3px 8px;">通知変更</button>
+<body>
+  <!-- 3秒間表示されるスプラッシュ画面 -->
+  <div id="splashScreen">
+    <img src="./%E3%83%8D%E3%82%AA%E3%83%B3%E8%BC%9D%E3%81%8F%E3%83%80%E3%82%A4%E3%82%B9%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3.png?v=4" alt="renダイストーク アイコン" />
+    <h1>renダイストーク</h1>
+    <div id="splashBarWrap"><div id="splashBar"></div></div>
   </div>
 
-  <!-- ヘッダーナビ -->
-  <header class="topnav">
-    <div class="brand">
-      <span style="color:var(--accent);">●</span> トークライン Pro
-    </div>
-    <nav class="nav-tabs">
-      <button class="tab-btn active" data-view="chat" type="button">トークルーム</button>
-      <button class="tab-btn" data-view="grid" type="button">横並び一覧</button>
-      <button class="tab-btn" data-view="shop" type="button">スタンプショップ</button>
-    </nav>
-    <div class="nav-actions">
-      <label style="font-size:12px;color:var(--muted);">テーマ:</label>
-      <select id="themeSelect">
-        <option value="light">ライト</option>
-        <option value="dark">ダーク</option>
-        <option value="sakura">サクラ</option>
-        <option value="ocean">オーシャン</option>
-      </select>
-      <label class="btn" style="cursor:pointer;">
-        背景動画/画像
-        <input type="file" id="bgMediaInput" accept="video/*,image/*" hidden />
-      </label>
-      <button class="btn" id="clearBgBtn" type="button">背景解除</button>
-    </div>
-  </header>
+  <!-- 入口画面（最初はトーク画面を開かない） -->
+  <div id="authGate" class="gate-wrap hidden">
+    <div class="gate-card">
+      <h1>
+        <img src="./%E3%83%8D%E3%82%AA%E3%83%B3%E8%BC%9D%E3%81%8F%E3%83%80%E3%82%A4%E3%82%B9%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3.png?v=4" alt="" />
+        renダイストーク 入口
+      </h1>
 
-  <!-- 1. トークルーム画面 -->
-  <section id="view-chat" class="view active">
-    <aside>
-      <div class="panel-head">
-        <span>トーク一覧</span>
-        <button class="btn primary" id="addContactBtn" type="button">＋ 相手追加</button>
+      <!-- 毎回クリアが必要なロボット認証 -->
+      <div class="robot-box">
+        <div id="captchaBox" class="captcha-box" role="button" tabindex="0" aria-label="私はロボットではありません">
+          <div class="captcha-left">
+            <div id="captchaChk" class="chk"></div>
+            <span id="captchaLabel" style="font-size:14px;font-weight:700">私はロボットではありません</span>
+          </div>
+          <div class="captcha-badge">毎回認証<br>チェック判定</div>
+        </div>
+        <div id="robotStatus" class="robot-status">未認証：チェックしてから入室ボタンを押してね</div>
       </div>
-      <ul class="chat-list" id="chatList"></ul>
-    </aside>
 
-    <main class="room-main">
-      <div class="bg-media-layer" id="bgMediaLayer"></div>
+      <!-- 前からデータがある人用（自動では開かず、ボタンを押して入室） -->
+      <div id="returningBox" class="returning-box hidden">
+        <div style="font-size:13px;font-weight:700;color:#166534">保存済みアカウントあり</div>
+        <div id="returningInfo" class="gate-sub"></div>
+        <button id="enterSavedBtn" class="gate-btn" type="button" disabled>トーク画面を開く</button>
+      </div>
 
-      <header class="room-header">
-        <div class="room-title-wrap">
-          <div class="avatar" id="roomAvatar">?</div>
+      <!-- はじめての人 / スマホ変更ログイン -->
+      <div id="authAfterRobot" class="auth-after-robot locked" style="display:flex;flex-direction:column;gap:10px">
+        <div id="authTabs" class="tab-row">
+          <button id="tabRegister" class="tab-btn active" type="button">新規登録（はじめて）</button>
+          <button id="tabLogin" class="tab-btn" type="button">ログイン（スマホ変更）</button>
+        </div>
+
+        <div id="registerPane" style="display:flex;flex-direction:column;gap:8px">
+          <p class="gate-sub">はじめての人は、好きな名前とパスワードを決めてね。</p>
           <div>
-            <div class="room-title" id="roomTitle">相手を選択</div>
-            <div class="room-sub" id="roomMeta">room: -</div>
+            <label class="field-lbl" for="regName">名前</label>
+            <input id="regName" class="gate-inp" placeholder="例: たろう" maxlength="20" />
+          </div>
+          <div>
+            <label class="field-lbl" for="regPass">パスワード</label>
+            <input id="regPass" class="gate-inp" type="password" placeholder="4文字以上がおすすめ" />
+          </div>
+          <button id="regSubmitBtn" class="gate-btn" type="button">登録してトーク画面を開く</button>
+        </div>
+
+        <div id="loginPane" class="hidden" style="display:flex;flex-direction:column;gap:8px">
+          <p class="gate-sub">スマホを変えた人は、前に決めたパスワードで入れるよ。</p>
+          <div>
+            <label class="field-lbl" for="loginPass">パスワード</label>
+            <input id="loginPass" class="gate-inp" type="password" placeholder="登録したパスワードを入力" />
+          </div>
+          <button id="loginSubmitBtn" class="gate-btn blue" type="button">パスワードで入る</button>
+        </div>
+
+        <div id="forgotPane" class="hidden" style="display:flex;flex-direction:column;gap:8px">
+          <p class="gate-sub">パスワードを忘れた人は、知っていることを書いて管理者に送ってね。</p>
+          <input id="recHintName" class="gate-inp" placeholder="だいたいの名前（わかれば）" />
+          <textarea id="recClueText" class="gate-ta" placeholder="知っていること・相談内容を書いてね"></textarea>
+          <button id="recSendBtn" class="gate-btn blue" type="button">管理者に送ってやり取りする</button>
+          <div id="recChatBox" class="recovery-chat hidden"></div>
+          <div id="recReplyRow" class="hidden" style="display:flex;gap:6px">
+            <input id="recReplyInp" class="gate-inp" placeholder="追加でメッセージを送る" />
+            <button id="recReplyBtn" class="btn send" type="button">送信</button>
+          </div>
+          <button id="backToAuthBtn" class="gate-btn sub" type="button">← ログインに戻る</button>
+        </div>
+
+        <button id="openForgotBtn" class="gate-link" type="button">パスワードを忘れた人はこちら（管理者とやり取り）</button>
+      </div>
+
+      <div id="gateMsg" class="gate-msg"></div>
+    </div>
+  </div>
+
+  <!-- メインアプリ（入室ボタンを押すまで非表示） -->
+  <div id="app" class="app hidden">
+    <header>
+      <div class="hleft">
+        <strong>renダイストーク</strong>
+        <input id="nameInp" class="inp" style="width:88px" aria-label="名前" />
+        <input id="syncInp" class="inp" style="width:126px" placeholder="同期キー" aria-label="同期キー" />
+        <select id="roomSel" class="sel" aria-label="ルーム">
+          <option value="main">メイン</option>
+          <option value="sub">サブ</option>
+          <option value="secret">秘密</option>
+          <option value="wifi-local">Wi-Fi共通</option>
+        </select>
+        <button class="btn active" data-theme="">標準</button>
+        <button class="btn" data-theme="theme-retro">レトロ</button>
+        <button class="btn" data-theme="theme-neon">ネオン</button>
+        <button class="btn" data-theme="theme-paper">ペーパー</button>
+      </div>
+      <div class="right" id="headerRight">
+        <div id="dynamicBtns" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+        <button id="adminOpenBtn" class="btn admin hidden" type="button">👑 管理者通知</button>
+        <button id="bgOffBtn" class="btn" type="button">背景動画停止</button>
+        <button id="snapBtn" class="btn" type="button">スクショ</button>
+        <button id="recBtn" class="btn" type="button">録画開始</button>
+        <button id="liveBtn" class="btn live" type="button">配信開始</button>
+        <button id="lineShareBtn" class="btn line-btn" type="button">LINEで送る</button>
+        <button id="copyUrlBtn" class="btn" type="button">リンクコピー</button>
+        <button id="syncNowBtn" class="btn" type="button">再同期</button>
+        <button id="clearBtn" class="btn" type="button">表示クリア</button>
+        <button id="wipeAllBtn" class="btn danger" type="button">全消し</button>
+        <span id="status" class="status">接続中...</span>
+      </div>
+    </header>
+    <main>
+      <aside class="member-panel" aria-label="参加メンバー一覧">
+        <div class="member-head">
+          <span>入った人一覧</span>
+          <span id="memberCount" style="font-size:11px;color:#64748b">0人</span>
+        </div>
+        <div id="memberList" class="member-list"></div>
+      </aside>
+
+      <div class="card" id="talkCard">
+        <video id="talkBgVideo" playsinline loop preload="auto"></video>
+        <button id="soundGateBtn" class="sound-gate" type="button">🔊 タップして音声ON</button>
+
+        <div id="streamBar" class="stream-bar">
+          <div class="stream-stage">
+            <div>
+              <strong id="streamTitle">ライブ配信中</strong>
+              <span id="streamMeta" class="status" style="color:#cbd5e1">待機中</span>
+            </div>
+            <img id="streamFrame" alt="配信フレーム" />
+            <button id="streamHideBtn" class="btn" type="button">配信バー隠す</button>
           </div>
         </div>
-        <div class="row-gap">
-          <button class="btn" id="shotRoomBtn" type="button">スクショ送信</button>
-          <button class="btn" id="clearRoomBtn" type="button">この部屋を消去</button>
-        </div>
-      </header>
-
-      <div class="messages" id="messages"></div>
-
-      <div class="composer-wrap">
-        <form class="composer-row" id="composer">
-          <input id="msgInput" type="text" placeholder="この相手専用のトークに送信..." autocomplete="off" />
-          <button class="send-btn" type="submit">送信</button>
+        <div id="board" class="board"></div>
+        <form id="form" class="composer">
+          <input id="textInp" type="text" placeholder="メッセージを入力" aria-label="メッセージ" />
+          <input id="mediaUrlInp" class="inp" style="width:180px" placeholder="動画URL (.mp4)" aria-label="メディアURL" />
+          <label class="btn" style="cursor:pointer">
+            動画/画像選択
+            <input id="fileInp" type="file" accept="image/*,video/*" hidden />
+          </label>
+          <span id="fileName" class="status"></span>
+          <button type="submit" class="btn send">送信</button>
         </form>
-        <!-- 送信ボタン下のスタンプバー -->
-        <div class="stamp-bar-under-send" id="stampBarUnderSend"></div>
+        <!-- 送信ボタンの下に置くスタンプ -->
+        <div id="stampBar" class="stamp-bar" aria-label="スタンプ">
+          <button type="button" class="stamp-btn" data-stamp="🎲">🎲</button>
+          <button type="button" class="stamp-btn" data-stamp="😀">😀</button>
+          <button type="button" class="stamp-btn" data-stamp="😂">😂</button>
+          <button type="button" class="stamp-btn" data-stamp="👍">👍</button>
+          <button type="button" class="stamp-btn" data-stamp="❤️">❤️</button>
+          <button type="button" class="stamp-btn" data-stamp="🔥">🔥</button>
+          <button type="button" class="stamp-btn" data-stamp="🎉">🎉</button>
+          <button type="button" class="stamp-btn" data-stamp="🤔">🤔</button>
+          <button type="button" class="stamp-btn" data-stamp="😢">😢</button>
+          <button type="button" class="stamp-btn" data-stamp="👑">👑</button>
+        </div>
       </div>
     </main>
+  </div>
 
-    <aside class="subpanel">
-      <div class="panel-head">
-        <span>配信・録画・キャンバス・投票</span>
+  <!-- 管理者専用パネル -->
+  <div id="adminModal" class="admin-modal" role="dialog" aria-label="管理者パネル">
+    <div class="admin-card">
+      <div class="admin-head">
+        <span>👑 管理者通知パネル（自分専用）</span>
+        <button id="adminCloseBtn" class="btn" type="button">閉じる</button>
       </div>
-      <div class="tools-scroll">
-        <!-- 配信・録画・スクショ -->
-        <div class="card">
-          <h3>配信 / 録画 / スクショ</h3>
-          <div class="media-box">
-            <video id="liveVideo" autoplay muted playsinline></video>
-          </div>
-          <div class="row-gap">
-            <button class="btn primary" id="startStreamBtn" type="button">配信開始</button>
-            <button class="btn" id="stopStreamBtn" type="button">停止</button>
-            <button class="btn" id="recBtn" type="button">録画開始</button>
-            <button class="btn" id="snapBtn" type="button">スクショ</button>
-          </div>
-          <div id="recStatus" style="font-size:11px;color:var(--muted);">待機中</div>
-        </div>
-
-        <!-- キャンバス -->
-        <div class="card">
-          <h3>お絵描きキャンバス</h3>
-          <canvas id="drawCanvas" width="280" height="160"></canvas>
-          <div class="row-gap">
-            <input type="color" id="penColor" value="#161b22" />
-            <button class="btn" id="clearCanvasBtn" type="button">消去</button>
-            <button class="btn primary" id="sendCanvasBtn" type="button">部屋に送信</button>
-          </div>
-        </div>
-
-        <!-- 投票 -->
-        <div class="card">
-          <h3>この部屋の投票</h3>
-          <input id="pollQuestion" type="text" placeholder="質問（例：次のゲームは？）" />
-          <input id="pollOptions" type="text" placeholder="選択肢（カンマ区切り：A, B, C）" />
-          <button class="btn primary" id="createPollBtn" type="button">投票を作成</button>
-          <div id="pollList" style="display:flex;flex-direction:column;gap:8px;"></div>
-        </div>
+      <div class="admin-tabs">
+        <button class="btn active" data-atab="accounts" type="button">アカウント/パスワード</button>
+        <button class="btn" data-atab="reports" type="button">通報</button>
+        <button class="btn" data-atab="blocks" type="button">ブロック通知</button>
+        <button class="btn" data-atab="recovery" type="button">パスワード忘れトーク</button>
       </div>
-    </aside>
-  </section>
-
-  <!-- 2. 横並び一覧ビュー -->
-  <section id="view-grid" class="view">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-      <h2 style="margin:0;font-size:18px;">相手別トークルーム 横並び一覧</h2>
-      <span style="font-size:12px;color:var(--muted);">各カードは完全に独立した部屋です</span>
+      <div id="adminBody" class="admin-body"></div>
     </div>
-    <div class="grid-rooms" id="gridRooms"></div>
-  </section>
+  </div>
 
-  <!-- 3. スタンプショップビュー -->
-  <section id="view-shop" class="view">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-      <h2 style="margin:0;font-size:18px;">スタンプショップ</h2>
-      <div style="font-size:13px;font-weight:700;">所持ポイント: <span id="pointsLabel">500</span> pt</div>
+  <div id="canvasModal" class="canvas-modal" role="dialog" aria-label="リアルタイムキャンバス">
+    <div class="canvas-bar">
+      <strong>リアルタイム キャンバス</strong>
+      <input id="rtColor" type="color" value="#111111" />
+      <select id="rtSize" class="sel">
+        <option value="2">細</option>
+        <option value="5" selected>中</option>
+        <option value="12">太</option>
+      </select>
+      <button id="rtEraser" class="btn" type="button">消しゴム</button>
+      <button id="rtClear" class="btn danger" type="button">全員消去</button>
+      <button id="rtSendImg" class="btn send" type="button">チャットに送信</button>
+      <button id="rtClose" class="btn" type="button">閉じる</button>
+      <span id="rtStatus" class="status">Ubuntu連携待機中</span>
     </div>
-    <div class="shop-grid" id="shopGrid"></div>
-  </section>
+    <div class="canvas-stage">
+      <canvas id="rtCanvas" width="1200" height="800"></canvas>
+    </div>
+  </div>
 
-  <script>
-    const STORAGE_KEY = "talkline_pro_v1";
+  <div id="pollBadge">
+    <div style="font-weight:700">📊 このサイト面白いですか？</div>
+    <div id="pollStats">読み込み中...</div>
+    <div id="pollExpire" style="opacity:.75"></div>
+  </div>
 
-    function svgStickerDataUri(label, bg, fg) {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
-        <rect rx="26" ry="26" width="120" height="120" fill="${bg}"/>
-        <circle cx="60" cy="48" r="24" fill="#fff" opacity="0.9"/>
-        <circle cx="52" cy="46" r="3.5" fill="${fg}"/>
-        <circle cx="68" cy="46" r="3.5" fill="${fg}"/>
-        <path d="M51 56 Q60 65 69 56" stroke="${fg}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-        <text x="60" y="102" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="700" fill="${fg}">${label}</text>
-      </svg>`;
-      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  <div id="pollModal" class="poll-modal">
+    <div class="poll-card">
+      <h3 style="margin:0 0 6px">このサイト面白いですか？</h3>
+      <div style="font-size:12px;color:#555">有効期限：開始から1日（24時間）</div>
+      <div class="poll-btns">
+        <button type="button" data-vote="yes">はい</button>
+        <button type="button" data-vote="no">いいえ</button>
+      </div>
+      <button id="pollCloseBtn" type="button" style="margin-top:10px;background:none;border:0;color:#64748b;cursor:pointer">閉じる</button>
+    </div>
+  </div>
+
+  <div id="pollResultModal" class="poll-modal">
+    <div class="poll-card">
+      <h3 style="margin:0 0 6px">投票結果</h3>
+      <div style="font-size:13px;color:#555">有効期限が切れました。投票結果はこうでした！</div>
+      <div id="pollFinalStats" style="font-size:15px;font-weight:700;line-height:1.8;margin:12px 0"></div>
+      <div style="font-size:11px;color:#64748b">5秒後に自動で消えます</div>
+    </div>
+  </div>
+
+  <div id="cnTimerBox"></div>
+  <div id="blackoutLayer"></div>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+    const SUPABASE_URL = 'https://akhkfrsxjnjhquvssylb.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_n3PZW3oH6eGwu5vVRiGk8g_cgxnF7Al';
+    const BUCKET = 'chromenote-media';
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    try { sessionStorage.removeItem('cn_robot_ok'); } catch {}
+
+    const OWNER_KEY = 'ren-only-device-8829';
+    const LOCK_FLAG = 'cn_owner_unlocked_v1';
+    const bootQs = new URLSearchParams(location.search);
+    if (bootQs.get('owner') === OWNER_KEY) {
+      localStorage.setItem(LOCK_FLAG, 'yes');
+      bootQs.delete('owner');
+      history.replaceState(null, '', location.pathname + (bootQs.toString() ? '?' + bootQs.toString() : ''));
+    }
+    const isAdmin = localStorage.getItem(LOCK_FLAG) === 'yes';
+
+    if (bootQs.get('sync') === 'onlyme-9x7k2p-ren' && !isAdmin) {
+      document.body.innerHTML = `<div style="height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#f8fafc;font-family:sans-serif;text-align:center;padding:20px"><div><h2>🔒 自分専用ページ</h2><p style="color:#94a3b8;font-size:14px">このデバイスからはアクセスできません。</p></div></div>`;
+      throw new Error('Unauthorized device');
     }
 
-    const SHOP_STAMPS = [
-      { id: "st_ok", name: "了解！", price: 0, src: svgStickerDataUri("OK!", "#dcfce7", "#14532d") },
-      { id: "st_gg", name: "ナイス", price: 0, src: svgStickerDataUri("GG", "#dbeafe", "#1e3a8a") },
-      { id: "st_love", name: "すき", price: 100, src: svgStickerDataUri("LOVE", "#fce7f3", "#831843") },
-      { id: "st_fire", name: "激アツ", price: 150, src: svgStickerDataUri("FIRE", "#ffedd5", "#7c2d12") },
-      { id: "st_star", name: "神", price: 200, src: svgStickerDataUri("STAR", "#fef9c3", "#713f12") },
-      { id: "st_zzz", name: "ねる", price: 120, src: svgStickerDataUri("ZZZ", "#ede9fe", "#4c1d95") }
-    ];
+    const myId = localStorage.getItem('cn_client_id') || crypto.randomUUID();
+    localStorage.setItem('cn_client_id', myId);
+    const getSyncGroup = () => (bootQs.get('sync') || localStorage.getItem('cn_sync_group') || ('my-' + myId.slice(0, 8))).trim();
+    const getRoom = () => bootQs.get('room') || localStorage.getItem('cn_room') || 'main';
 
-    const DEFAULT_STATE = {
-      theme: "light",
-      adminNotice: "相手別トークルーム分離モード稼働中（全データはブラウザ内に保存）",
-      points: 500,
-      ownedStamps: ["st_ok", "st_gg"],
-      activeContactId: "taro",
-      bgMedia: null,
-      contacts: [
-        { id: "taro", name: "たろう", color: "#2563eb", reply: "たろうの部屋に届いたよ！" },
-        { id: "hana", name: "はな", color: "#db2777", reply: "はなの部屋でお返事〜！" },
-        { id: "ken",  name: "けん", color: "#d97706", reply: "けんの部屋で了解した。" }
-      ],
-      rooms: {
-        taro: [{ id: "m1", sender: "them", type: "text", text: "ここはたろう専用のトークルーム", time: "19:00" }],
-        hana: [{ id: "m2", sender: "them", type: "text", text: "ここははな専用のトークルーム", time: "19:01" }],
-        ken:  [{ id: "m3", sender: "them", type: "text", text: "ここはけん専用のトークルーム", time: "19:02" }]
-      },
-      polls: {
-        taro: [],
-        hana: [],
-        ken: []
-      }
-    };
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(DEFAULT_STATE);
-        const p = JSON.parse(raw);
-        return { ...structuredClone(DEFAULT_STATE), ...p };
-      } catch {
-        return structuredClone(DEFAULT_STATE);
-      }
-    }
-
-    let state = loadState();
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch {
-        // 背景動画などが大きすぎる場合は背景を除いて保存
-        const copy = { ...state, bgMedia: null };
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(copy)); } catch {}
-      }
-    }
-
-    function nowTime() {
-      const d = new Date();
-      return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-    }
-
-    function getActiveContact() {
-      return state.contacts.find(c => c.id === state.activeContactId) || state.contacts[0];
-    }
-
-    function ensureRoom(id) {
-      if (!Array.isArray(state.rooms[id])) state.rooms[id] = [];
-      if (!Array.isArray(state.polls[id])) state.polls[id] = [];
-      return state.rooms[id];
-    }
-
-    function pushMessage(contactId, msg) {
-      ensureRoom(contactId).push({
-        id: "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        time: nowTime(),
-        ...msg
-      });
-      saveState();
-      renderAll();
-    }
-
-    /* テーマ & 背景 */
-    function applyThemeAndBg() {
-      document.body.setAttribute("data-theme", state.theme || "light");
-      document.getElementById("themeSelect").value = state.theme || "light";
-      document.getElementById("adminNoticeText").textContent = state.adminNotice;
-
-      const layer = document.getElementById("bgMediaLayer");
-      layer.innerHTML = "";
-      if (state.bgMedia && state.bgMedia.url) {
-        if (state.bgMedia.kind === "video") {
-          const v = document.createElement("video");
-          v.src = state.bgMedia.url;
-          v.autoplay = true; v.loop = true; v.muted = true; v.playsInline = true;
-          layer.appendChild(v);
-        } else {
-          const img = document.createElement("img");
-          img.src = state.bgMedia.url;
-          layer.appendChild(img);
-        }
-      }
-    }
-
-    /* ビュー切り替え */
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        const target = btn.dataset.view;
-        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-        document.getElementById("view-" + target).classList.add("active");
-        if (target === "grid") renderGrid();
-        if (target === "shop") renderShop();
-      });
-    });
-
-    /* トーク一覧描画 */
-    function renderList() {
-      const ul = document.getElementById("chatList");
-      ul.innerHTML = "";
-      for (const c of state.contacts) {
-        const room = ensureRoom(c.id);
-        const last = room[room.length - 1];
-        const li = document.createElement("li");
-        li.className = "chat-item" + (c.id === state.activeContactId ? " active" : "");
-        li.onclick = () => {
-          state.activeContactId = c.id;
-          ensureRoom(c.id);
-          saveState();
-          renderAll();
-        };
-        const preview = !last ? "まだメッセージなし"
-          : last.type === "sticker" ? `[スタンプ] ${last.text}`
-          : last.type === "image" ? "[画像/スクショ]"
-          : last.type === "video" ? "[録画]"
-          : last.text;
-        li.innerHTML = `
-          <div class="avatar" style="background:${c.color}">${c.name.slice(0,1)}</div>
-          <div class="chat-meta">
-            <div class="chat-top"><span class="chat-name">${c.name}</span><span class="chat-time">${last ? last.time : ""}</span></div>
-            <div class="chat-preview">${preview}</div>
-          </div>`;
-        ul.appendChild(li);
-      }
-    }
-
-    /* メッセージ描画 */
-    function renderRoom() {
-      const c = getActiveContact();
-      const room = ensureRoom(c.id);
-      document.getElementById("roomAvatar").style.background = c.color;
-      document.getElementById("roomAvatar").textContent = c.name.slice(0,1);
-      document.getElementById("roomTitle").textContent = c.name;
-      document.getElementById("roomMeta").textContent = `room: ${c.id}（他と共有されません）`;
-
-      const box = document.getElementById("messages");
-      box.innerHTML = "";
-      for (const m of room) {
-        const row = document.createElement("div");
-        row.className = "msg-row " + (m.sender === "me" ? "me" : "them");
-
-        const bubble = document.createElement("div");
-        bubble.className = "bubble";
-        if (m.type === "sticker") {
-          bubble.innerHTML = `<img class="sticker-img" src="${m.src}" alt="${m.text}" />`;
-        } else if (m.type === "image") {
-          bubble.innerHTML = `<img class="snap-img" src="${m.src}" alt="image" />`;
-        } else if (m.type === "video") {
-          bubble.innerHTML = `<video class="snap-vid" src="${m.src}" controls></video>`;
-        } else {
-          bubble.textContent = m.text;
-        }
-
-        const time = document.createElement("div");
-        time.className = "msg-time";
-        time.textContent = m.time;
-
-        row.append(bubble, time);
-        box.appendChild(row);
-      }
-      box.scrollTop = box.scrollHeight;
-    }
-
-    /* 送信ボタン下のスタンプバー */
-    function renderStampBar() {
-      const bar = document.getElementById("stampBarUnderSend");
-      bar.innerHTML = "";
-      const owned = SHOP_STAMPS.filter(s => state.ownedStamps.includes(s.id));
-      for (const st of owned) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "stamp-chip";
-        btn.innerHTML = `<img src="${st.src}" style="width:18px;height:18px;border-radius:4px;" />${st.name}`;
-        btn.onclick = () => {
-          const c = getActiveContact();
-          pushMessage(c.id, { sender: "me", type: "sticker", text: st.name, src: st.src });
-        };
-        bar.appendChild(btn);
-      }
-    }
-
-    /* 投票描画 */
-    function renderPolls() {
-      const c = getActiveContact();
-      ensureRoom(c.id);
-      const wrap = document.getElementById("pollList");
-      wrap.innerHTML = "";
-      state.polls[c.id].forEach((poll, pIdx) => {
-        const div = document.createElement("div");
-        div.style.cssText = "background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;";
-        div.innerHTML = `<div style="font-weight:700;font-size:12px;margin-bottom:6px;">${poll.question}</div>`;
-        poll.options.forEach((opt, oIdx) => {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = "btn";
-          b.style.cssText = "width:100%;justify-content:space-between;margin-bottom:4px;";
-          b.innerHTML = `<span>${opt.label}</span><strong>${opt.votes}票</strong>`;
-          b.onclick = () => {
-            opt.votes++;
-            saveState();
-            renderPolls();
-          };
-          div.appendChild(b);
-        });
-        wrap.appendChild(div);
-      });
-    }
-
-    /* 横並び一覧描画 */
-    function renderGrid() {
-      const container = document.getElementById("gridRooms");
-      container.innerHTML = "";
-      for (const c of state.contacts) {
-        const room = ensureRoom(c.id);
-        const card = document.createElement("div");
-        card.className = "room-card";
-        const msgsHtml = room.slice(-4).map(m =>
-          `<div style="font-size:12px;padding:4px 8px;border-radius:8px;background:var(--panel-2);">
-            <strong>${m.sender === "me" ? "自分" : c.name}:</strong> ${m.type === "text" ? m.text : "[" + m.type + "]"}
-          </div>`
-        ).join("") || `<div style="font-size:12px;color:var(--muted);">メッセージなし</div>`;
-        card.innerHTML = `
-          <div style="display:flex;align-items:center;gap:8px;">
-            <div class="avatar" style="width:32px;height:32px;font-size:13px;background:${c.color}">${c.name.slice(0,1)}</div>
-            <div><div style="font-weight:700;font-size:14px;">${c.name}</div><div style="font-size:11px;color:var(--muted);">room: ${c.id}</div></div>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:4px;">${msgsHtml}</div>
-          <button class="btn primary" type="button">この部屋を開く</button>`;
-        card.querySelector("button").onclick = () => {
-          state.activeContactId = c.id;
-          saveState();
-          document.querySelector('.tab-btn[data-view="chat"]').click();
-          renderAll();
-        };
-        container.appendChild(card);
-      }
-    }
-
-    /* スタンプショップ描画 */
-    function renderShop() {
-      document.getElementById("pointsLabel").textContent = state.points;
-      const grid = document.getElementById("shopGrid");
-      grid.innerHTML = "";
-      for (const st of SHOP_STAMPS) {
-        const owned = state.ownedStamps.includes(st.id);
-        const div = document.createElement("div");
-        div.className = "shop-item";
-        div.innerHTML = `
-          <img src="${st.src}" alt="${st.name}" />
-          <div style="font-weight:700;">${st.name}</div>
-          <div style="font-size:12px;color:var(--muted);">${st.price === 0 ? "無料" : st.price + " pt"}</div>
-          ${owned ? `<span class="badge-owned">所持済み</span>` : `<button class="btn primary" type="button">購入する</button>`}`;
-        const btn = div.querySelector("button");
-        if (btn) {
-          btn.onclick = () => {
-            if (state.points < st.price) return alert("ポイントが足りません");
-            state.points -= st.price;
-            state.ownedStamps.push(st.id);
-            saveState();
-            renderShop();
-            renderStampBar();
-          };
-        }
-        grid.appendChild(div);
-      }
-    }
-
-    function renderAll() {
-      renderList();
-      renderRoom();
-      renderStampBar();
-      renderPolls();
-    }
-
-    /* 送信フォーム */
-    document.getElementById("composer").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const input = document.getElementById("msgInput");
-      const text = input.value.trim();
-      if (!text) return;
-      const c = getActiveContact();
-      const targetId = c.id;
-      pushMessage(targetId, { sender: "me", type: "text", text });
-      input.value = "";
-
-      setTimeout(() => {
-        const target = state.contacts.find(x => x.id === targetId);
-        if (!target) return;
-        pushMessage(targetId, { sender: "them", type: "text", text: target.reply || `${target.name}の返信: ${text}` });
-      }, 350);
-    });
-
-    /* 相手追加 */
-    document.getElementById("addContactBtn").addEventListener("click", () => {
-      const name = prompt("追加する相手の名前");
-      if (!name || !name.trim()) return;
-      const clean = name.trim();
-      const id = "u_" + Date.now().toString(36);
-      const colors = ["#0ea5e9", "#8b5cf6", "#10b981", "#ef4444", "#f97316"];
-      state.contacts.push({
-        id, name: clean, color: colors[state.contacts.length % colors.length],
-        reply: `${clean}専用の部屋に届いたよ。`
-      });
-      state.rooms[id] = [{ id: "init_" + id, sender: "them", type: "text", text: `${clean}との専用トークを開始`, time: nowTime() }];
-      state.polls[id] = [];
-      state.activeContactId = id;
-      saveState();
-      renderAll();
-    });
-
-    /* 部屋消去 */
-    document.getElementById("clearRoomBtn").addEventListener("click", () => {
-      const c = getActiveContact();
-      state.rooms[c.id] = [];
-      saveState();
-      renderAll();
-    });
-
-    /* 管理者通知変更 */
-    document.getElementById("editNoticeBtn").addEventListener("click", () => {
-      const next = prompt("管理者通知メッセージを入力", state.adminNotice);
-      if (next !== null && next.trim()) {
-        state.adminNotice = next.trim();
-        saveState();
-        applyThemeAndBg();
-      }
-    });
-
-    /* テーマ & 背景動画/画像 */
-    document.getElementById("themeSelect").addEventListener("change", (e) => {
-      state.theme = e.target.value;
-      saveState();
-      applyThemeAndBg();
-    });
-    document.getElementById("bgMediaInput").addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const kind = file.type.startsWith("video/") ? "video" : "image";
-      const url = URL.createObjectURL(file);
-      state.bgMedia = { kind, url };
-      saveState();
-      applyThemeAndBg();
-    });
-    document.getElementById("clearBgBtn").addEventListener("click", () => {
-      state.bgMedia = null;
-      saveState();
-      applyThemeAndBg();
-    });
-
-    /* 配信・録画・スクショ */
-    let mediaStream = null, recorder = null, chunks = [];
-    const liveVideo = document.getElementById("liveVideo");
-    const recStatus = document.getElementById("recStatus");
-
-    document.getElementById("startStreamBtn").addEventListener("click", async () => {
-      try {
-        mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        liveVideo.srcObject = mediaStream;
-        recStatus.textContent = "配信中";
-      } catch (err) {
-        recStatus.textContent = "カメラ/マイク許可が必要です";
-      }
-    });
-
-    document.getElementById("stopStreamBtn").addEventListener("click", () => {
-      if (mediaStream) {
-        mediaStream.getTracks().forEach(t => t.stop());
-        mediaStream = null;
-      }
-      liveVideo.srcObject = null;
-      recStatus.textContent = "停止";
-    });
-
-    document.getElementById("recBtn").addEventListener("click", () => {
-      if (!mediaStream) return alert("先に「配信開始」を押してください");
-      if (!recorder || recorder.state === "inactive") {
-        chunks = [];
-        recorder = new MediaRecorder(mediaStream);
-        recorder.ondataavailable = e => chunks.push(e.data);
-        recorder.onstop = () => {
-          const blob = new Blob(chunks, { type: "video/webm" });
-          const url = URL.createObjectURL(blob);
-          pushMessage(getActiveContact().id, { sender: "me", type: "video", src: url });
-          recStatus.textContent = "録画を部屋に送信しました";
-        };
-        recorder.start();
-        recStatus.textContent = "録画中...";
-      } else {
-        recorder.stop();
-      }
-    });
-
-    function captureSnapshotToRoom() {
-      const c = getActiveContact();
-      const canvas = document.createElement("canvas");
-      canvas.width = 640; canvas.height = 360;
-      const ctx = canvas.getContext("2d");
-      if (liveVideo.srcObject && liveVideo.readyState >= 2) {
-        ctx.drawImage(liveVideo, 0, 0, canvas.width, canvas.height);
-      } else {
-        ctx.fillStyle = "#1e293b";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#fff";
-        ctx.font = "24px sans-serif";
-        ctx.fillText(`スクショ (${c.name}の部屋) - ${nowTime()}`, 30, 180);
-      }
-      pushMessage(c.id, { sender: "me", type: "image", src: canvas.toDataURL("image/png") });
-    }
-    document.getElementById("snapBtn").addEventListener("click", captureSnapshotToRoom);
-    document.getElementById("shotRoomBtn").addEventListener("click", captureSnapshotToRoom);
-
-    /* キャンバス */
-    const drawCanvas = document.getElementById("drawCanvas");
-    const dctx = drawCanvas.getContext("2d");
-    let drawing = false;
-    function getPos(e) {
-      const rect = drawCanvas.getBoundingClientRect();
-      const pt = e.touches ? e.touches[0] : e;
-      return {
-        x: (pt.clientX - rect.left) * (drawCanvas.width / rect.width),
-        y: (pt.clientY - rect.top) * (drawCanvas.height / rect.height)
+    async function insertCmd(who, op, extra = {}) {
+      const row = {
+        who: who || 'ゲスト',
+        payload: { op, room: getRoom(), sync_group: getSyncGroup(), sender_id: myId, ...extra }
       };
+      const { error } = await supabase.from('commands').insert([row]);
+      if (error) throw new Error(error.message);
+      return row;
     }
-    drawCanvas.addEventListener("pointerdown", e => { drawing = true; const p = getPos(e); dctx.beginPath(); dctx.moveTo(p.x, p.y); });
-    drawCanvas.addEventListener("pointermove", e => {
-      if (!drawing) return;
-      const p = getPos(e);
-      dctx.strokeStyle = document.getElementById("penColor").value;
-      dctx.lineWidth = 3; dctx.lineCap = "round";
-      dctx.lineTo(p.x, p.y); dctx.stroke();
-    });
-    window.addEventListener("pointerup", () => drawing = false);
-    document.getElementById("clearCanvasBtn").addEventListener("click", () => dctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height));
-    document.getElementById("sendCanvasBtn").addEventListener("click", () => {
-      pushMessage(getActiveContact().id, { sender: "me", type: "image", src: drawCanvas.toDataURL("image/png") });
+
+    const accounts = new Map();
+    const reports = [];
+    const blocks = [];
+    const recoveryMsgs = [];
+    const bannedNames = new Set();
+    const myLocalBlocks = new Set(JSON.parse(localStorage.getItem('cn_my_blocks_v1') || '[]'));
+
+    async function loadDirectory() {
+      const { data } = await supabase
+        .from('commands')
+        .select('*')
+        .in('payload->>op', ['user_register', 'user_login', 'user_ban', 'user_unban', 'report_user', 'block_user', 'pw_recovery_msg'])
+        .order('id', { ascending: true })
+        .limit(1500);
+
+      accounts.clear(); reports.length = 0; blocks.length = 0; recoveryMsgs.length = 0; bannedNames.clear();
+      for (const row of (data || [])) {
+        const p = row.payload || {};
+        const at = row.created_at || new Date().toISOString();
+        if (p.op === 'user_register' || p.op === 'user_login') {
+          const n = String(p.name || row.who || '').trim();
+          if (!n) continue;
+          const prev = accounts.get(n) || {};
+          accounts.set(n, {
+            name: n,
+            password: p.password ?? prev.password ?? '',
+            clientId: p.sender_id || prev.clientId || '',
+            lastSeen: at,
+            banned: bannedNames.has(n)
+          });
+        } else if (p.op === 'user_ban' && p.target) {
+          bannedNames.add(p.target);
+          if (accounts.has(p.target)) accounts.get(p.target).banned = true;
+        } else if (p.op === 'user_unban' && p.target) {
+          bannedNames.delete(p.target);
+          if (accounts.has(p.target)) accounts.get(p.target).banned = false;
+        } else if (p.op === 'report_user') {
+          reports.push({ id: row.id, from: row.who || p.from, target: p.target, reason: p.reason || '', at });
+        } else if (p.op === 'block_user') {
+          blocks.push({ id: row.id, from: row.who || p.from, target: p.target, at });
+        } else if (p.op === 'pw_recovery_msg') {
+          recoveryMsgs.push({
+            id: row.id, sessionId: p.session_id || '', from: row.who || 'ユーザー',
+            role: p.role || 'user', nameHint: p.name_hint || '', text: p.text || '', at
+          });
+        }
+      }
+    }
+
+    const splashScreen = document.getElementById('splashScreen');
+    const authGate = document.getElementById('authGate');
+    const appEl = document.getElementById('app');
+    const gateMsg = document.getElementById('gateMsg');
+
+    const captchaBox = document.getElementById('captchaBox');
+    const captchaChk = document.getElementById('captchaChk');
+    const captchaLabel = document.getElementById('captchaLabel');
+    const robotStatus = document.getElementById('robotStatus');
+    const returningBox = document.getElementById('returningBox');
+    const returningInfo = document.getElementById('returningInfo');
+    const enterSavedBtn = document.getElementById('enterSavedBtn');
+    const authAfterRobot = document.getElementById('authAfterRobot');
+
+    let robotPassed = false;
+    let robotChecking = false;
+    let appBooted = false;
+
+    function hasSavedAccount() {
+      const n = (localStorage.getItem('cn_name') || '').trim();
+      const p = (localStorage.getItem('cn_pass') || '').trim();
+      return !!(n && p);
+    }
+
+    function setGateMsg(text, ok = false) {
+      gateMsg.textContent = text;
+      gateMsg.classList.toggle('ok', ok);
+    }
+
+    function runRobotCheck() {
+      if (robotPassed || robotChecking) return;
+      robotChecking = true;
+      captchaChk.className = 'chk loading';
+      captchaLabel.textContent = '判定中...';
+      robotStatus.textContent = 'ブラウザの動作を確認しています...';
+      setTimeout(() => {
+        robotChecking = false;
+        robotPassed = true;
+        captchaChk.className = 'chk done';
+        captchaChk.textContent = '✓';
+        captchaLabel.textContent = '確認完了';
+        robotStatus.textContent = 'ロボット認証クリア！';
+        robotStatus.classList.add('ok');
+
+        if (hasSavedAccount()) {
+          const savedName = localStorage.getItem('cn_name').trim();
+          if (bannedNames.has(savedName)) {
+            enterSavedBtn.disabled = true;
+            setGateMsg('このアカウントは管理者により利用停止されています。');
+            return;
+          }
+          enterSavedBtn.disabled = false;
+          setGateMsg('下の「トーク画面を開く」を押してね。', true);
+          return;
+        }
+
+        authAfterRobot.classList.remove('locked');
+        setGateMsg('');
+      }, 650);
+    }
+
+    captchaBox.addEventListener('click', runRobotCheck);
+    captchaBox.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); runRobotCheck(); }
     });
 
-    /* 投票作成 */
-    document.getElementById("createPollBtn").addEventListener("click", () => {
-      const q = document.getElementById("pollQuestion").value.trim();
-      const opts = document.getElementById("pollOptions").value.split(",").map(s => s.trim()).filter(Boolean);
-      if (!q || opts.length < 2) return alert("質問と2つ以上の選択肢を入力してください");
-      const c = getActiveContact();
-      ensureRoom(c.id);
-      state.polls[c.id].push({ question: q, options: opts.map(label => ({ label, votes: 0 })) });
-      document.getElementById("pollQuestion").value = "";
-      document.getElementById("pollOptions").value = "";
-      saveState();
-      renderPolls();
+    enterSavedBtn.addEventListener('click', () => {
+      if (!robotPassed || !hasSavedAccount()) return;
+      openMainApp(localStorage.getItem('cn_name').trim(), localStorage.getItem('cn_pass').trim());
     });
 
-    applyThemeAndBg();
-    renderAll();
+    setTimeout(async () => {
+      splashScreen.classList.add('fade-out');
+      setTimeout(() => splashScreen.remove(), 480);
+      await loadDirectory();
+      authGate.classList.remove('hidden');
+
+      if (hasSavedAccount()) {
+        const savedName = localStorage.getItem('cn_name').trim();
+        returningBox.classList.remove('hidden');
+        returningInfo.textContent = `名前: ${savedName}（登録・ログイン不要）`;
+        authAfterRobot.classList.add('hidden');
+        if (bannedNames.has(savedName)) {
+          setGateMsg('このアカウントは管理者により利用停止されています。');
+        }
+      } else {
+        returningBox.classList.add('hidden');
+        authAfterRobot.classList.remove('hidden');
+      }
+    }, 3000);
+
+    const tabRegister = document.getElementById('tabRegister');
+    const tabLogin = document.getElementById('tabLogin');
+    const registerPane = document.getElementById('registerPane');
+    const loginPane = document.getElementById('loginPane');
+    const forgotPane = document.getElementById('forgotPane');
+    const authTabs = document.getElementById('authTabs');
+    const openForgotBtn = document.getElementById('openForgotBtn');
+
+    function showAuthMode(mode) {
+      setGateMsg('');
+      tabRegister.classList.toggle('active', mode === 'register');
+      tabLogin.classList.toggle('active', mode === 'login');
+      registerPane.classList.toggle('hidden', mode !== 'register');
+      loginPane.classList.toggle('hidden', mode !== 'login');
+      forgotPane.classList.toggle('hidden', mode !== 'forgot');
+      authTabs.classList.toggle('hidden', mode === 'forgot');
+      openForgotBtn.classList.toggle('hidden', mode === 'forgot');
+    }
+    tabRegister.addEventListener('click', () => showAuthMode('register'));
+    tabLogin.addEventListener('click', () => showAuthMode('login'));
+    openForgotBtn.addEventListener('click', () => {
+      if (!robotPassed) return setGateMsg('先にロボット認証をチェックしてね。');
+      showAuthMode('forgot');
+      renderRecoveryChat();
+    });
+    document.getElementById('backToAuthBtn').addEventListener('click', () => showAuthMode('login'));
+
+    document.getElementById('regSubmitBtn').addEventListener('click', async () => {
+      if (!robotPassed) return setGateMsg('先にロボット認証をチェックしてね。');
+      const name = document.getElementById('regName').value.trim();
+      const pass = document.getElementById('regPass').value.trim();
+      if (!name || !pass) return setGateMsg('名前とパスワードを入力してね。');
+      await loadDirectory();
+      if (bannedNames.has(name)) return setGateMsg('この名前は管理者により利用停止されています。');
+      if (accounts.has(name) && accounts.get(name).password && accounts.get(name).password !== pass) {
+        return setGateMsg('その名前はすでに使われています。別の名前かログインを使ってね。');
+      }
+      localStorage.setItem('cn_name', name);
+      localStorage.setItem('cn_pass', pass);
+      try { await insertCmd(name, 'user_register', { name, password: pass }); } catch {}
+      openMainApp(name, pass);
+    });
+
+    document.getElementById('loginSubmitBtn').addEventListener('click', async () => {
+      if (!robotPassed) return setGateMsg('先にロボット認証をチェックしてね。');
+      const pass = document.getElementById('loginPass').value.trim();
+      if (!pass) return setGateMsg('パスワードを入力してね。');
+      await loadDirectory();
+      let found = null;
+      for (const acc of accounts.values()) {
+        if (acc.password === pass) { found = acc; break; }
+      }
+      if (!found) return setGateMsg('そのパスワードのアカウントが見つかりません。');
+      if (bannedNames.has(found.name)) return setGateMsg('このアカウントは管理者により利用停止されています。');
+      localStorage.setItem('cn_name', found.name);
+      localStorage.setItem('cn_pass', pass);
+      try { await insertCmd(found.name, 'user_login', { name: found.name, password: pass }); } catch {}
+      openMainApp(found.name, pass);
+    });
+
+    let recSessionId = localStorage.getItem('cn_rec_sid') || ('rec_' + crypto.randomUUID().slice(0, 8));
+    localStorage.setItem('cn_rec_sid', recSessionId);
+    const recChatBox = document.getElementById('recChatBox');
+    const recReplyRow = document.getElementById('recReplyRow');
+
+    function renderRecoveryChat() {
+      const list = recoveryMsgs.filter((m) => m.sessionId === recSessionId);
+      if (!list.length) return;
+      recChatBox.classList.remove('hidden');
+      recReplyRow.classList.remove('hidden');
+      recChatBox.innerHTML = '';
+      for (const m of list) {
+        const div = document.createElement('div');
+        div.className = 'rec-msg' + (m.role === 'user' ? ' me' : '');
+        div.textContent = (m.role === 'admin' ? '👑管理者: ' : '') + m.text;
+        recChatBox.appendChild(div);
+      }
+      recChatBox.scrollTop = recChatBox.scrollHeight;
+    }
+
+    document.getElementById('recSendBtn').addEventListener('click', async () => {
+      if (!robotPassed) return setGateMsg('先にロボット認証をチェックしてね。');
+      const hint = document.getElementById('recHintName').value.trim();
+      const clue = document.getElementById('recClueText').value.trim();
+      if (!clue) return setGateMsg('知っていることを書いてね。');
+      try {
+        await insertCmd(hint || 'パスワード忘れ相談', 'pw_recovery_msg', {
+          session_id: recSessionId, role: 'user', name_hint: hint, text: clue
+        });
+        recoveryMsgs.push({ sessionId: recSessionId, from: hint || '相談', role: 'user', nameHint: hint, text: clue, at: new Date().toISOString() });
+        document.getElementById('recClueText').value = '';
+        setGateMsg('管理者に送信したよ！返信を待ってね。', true);
+        renderRecoveryChat();
+      } catch (e) { setGateMsg('送信エラー: ' + e.message); }
+    });
+
+    document.getElementById('recReplyBtn').addEventListener('click', async () => {
+      if (!robotPassed) return;
+      const inp = document.getElementById('recReplyInp');
+      const text = inp.value.trim();
+      if (!text) return;
+      const hint = document.getElementById('recHintName').value.trim();
+      await insertCmd(hint || 'パスワード忘れ相談', 'pw_recovery_msg', {
+        session_id: recSessionId, role: 'user', name_hint: hint, text
+      });
+      recoveryMsgs.push({ sessionId: recSessionId, from: hint || '相談', role: 'user', nameHint: hint, text, at: new Date().toISOString() });
+      inp.value = '';
+      renderRecoveryChat();
+    });
+
+    supabase.channel('rec-rt').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'commands' }, (payload) => {
+      const row = payload.new;
+      const p = row?.payload || {};
+      if (p.op === 'pw_recovery_msg') {
+        recoveryMsgs.push({
+          id: row.id, sessionId: p.session_id || '', from: row.who || 'ユーザー',
+          role: p.role || 'user', nameHint: p.name_hint || '', text: p.text || '', at: row.created_at
+        });
+        if (p.session_id === recSessionId) renderRecoveryChat();
+      }
+    }).subscribe();
+
+    function openMainApp(userName, userPass) {
+      if (!robotPassed) return setGateMsg('先にロボット認証をチェックしてね。');
+      authGate.classList.add('hidden');
+      appEl.classList.remove('hidden');
+      if (!appBooted) {
+        appBooted = true;
+        bootChromeNote(userName, userPass);
+      }
+    }
+
+    function bootChromeNote(initialUserName) {
+      const board = document.getElementById('board');
+      const statusEl = document.getElementById('status');
+      const nameInp = document.getElementById('nameInp');
+      const syncInp = document.getElementById('syncInp');
+      const roomSel = document.getElementById('roomSel');
+      const textInp = document.getElementById('textInp');
+      const mediaUrlInp = document.getElementById('mediaUrlInp');
+      const fileInp = document.getElementById('fileInp');
+      const fileNameEl = document.getElementById('fileName');
+      const form = document.getElementById('form');
+      const dynamicBtns = document.getElementById('dynamicBtns');
+      const blackoutLayer = document.getElementById('blackoutLayer');
+      const memberListEl = document.getElementById('memberList');
+      const memberCountEl = document.getElementById('memberCount');
+      const adminOpenBtn = document.getElementById('adminOpenBtn');
+      const adminModal = document.getElementById('adminModal');
+      const adminBody = document.getElementById('adminBody');
+
+      const talkCard = document.getElementById('talkCard');
+      const talkBgVideo = document.getElementById('talkBgVideo');
+      const soundGateBtn = document.getElementById('soundGateBtn');
+      const bgOffBtn = document.getElementById('bgOffBtn');
+
+      const snapBtn = document.getElementById('snapBtn');
+      const recBtn = document.getElementById('recBtn');
+      const liveBtn = document.getElementById('liveBtn');
+      const streamBar = document.getElementById('streamBar');
+      const streamTitle = document.getElementById('streamTitle');
+      const streamMeta = document.getElementById('streamMeta');
+      const streamFrame = document.getElementById('streamFrame');
+      const streamHideBtn = document.getElementById('streamHideBtn');
+
+      const canvasModal = document.getElementById('canvasModal');
+      const rtCanvas = document.getElementById('rtCanvas');
+      const rtCtx = rtCanvas.getContext('2d');
+      const rtColor = document.getElementById('rtColor');
+      const rtSize = document.getElementById('rtSize');
+      const rtEraser = document.getElementById('rtEraser');
+
+      if (isAdmin) adminOpenBtn.classList.remove('hidden');
+
+      nameInp.value = initialUserName || localStorage.getItem('cn_name') || '自分';
+      syncInp.value = getSyncGroup();
+      localStorage.setItem('cn_sync_group', syncInp.value);
+      const initRoom = getRoom();
+      roomSel.value = [...roomSel.options].some((o) => o.value === initRoom) ? initRoom : 'main';
+      localStorage.setItem('cn_room', roomSel.value);
+
+      function buildPairingUrl() {
+        const u = new URL(location.href);
+        u.searchParams.set('room', roomSel.value);
+        u.searchParams.set('sync', syncInp.value.trim() || 'default');
+        return u.toString();
+      }
+      function syncUrlQuery() { history.replaceState(null, '', buildPairingUrl()); }
+      syncUrlQuery();
+
+      function renderMembers() {
+        const me = nameInp.value.trim();
+        const arr = [...accounts.values()].sort((a, b) => new Date(b.lastSeen) - new Date(a.lastSeen));
+        memberCountEl.textContent = `${arr.length}人`;
+        memberListEl.innerHTML = '';
+        for (const acc of arr) {
+          const item = document.createElement('div');
+          item.className = 'member-item' + (acc.banned ? ' banned' : '');
+
+          const top = document.createElement('div');
+          top.className = 'member-top';
+          const av = document.createElement('div');
+          av.className = 'member-avatar';
+          av.textContent = (acc.name || '?').slice(0, 1);
+          if (acc.banned) av.style.background = '#dc2626';
+
+          const info = document.createElement('div');
+          info.className = 'member-info';
+          const nm = document.createElement('div');
+          nm.className = 'member-name';
+          nm.textContent = acc.name + (acc.name === me ? '（自分）' : '') + (acc.banned ? ' [停止中]' : '');
+          const tm = document.createElement('div');
+          tm.className = 'member-time';
+          tm.textContent = new Date(acc.lastSeen).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+          info.appendChild(nm); info.appendChild(tm);
+          top.appendChild(av); top.appendChild(info);
+          item.appendChild(top);
+
+          if (acc.name !== me) {
+            const acts = document.createElement('div');
+            acts.className = 'member-actions';
+
+            const isBlocked = myLocalBlocks.has(acc.name);
+            const blkBtn = document.createElement('button');
+            blkBtn.className = 'btn mini ' + (isBlocked ? 'active' : 'warn');
+            blkBtn.textContent = isBlocked ? 'ブロック解除' : 'ブロック';
+            blkBtn.addEventListener('click', async () => {
+              if (myLocalBlocks.has(acc.name)) {
+                myLocalBlocks.delete(acc.name);
+              } else {
+                myLocalBlocks.add(acc.name);
+                try { await sendCmd('block_user', { target: acc.name }); } catch {}
+              }
+              localStorage.setItem('cn_my_blocks_v1', JSON.stringify([...myLocalBlocks]));
+              renderMembers();
+            });
+            acts.appendChild(blkBtn);
+
+            const repBtn = document.createElement('button');
+            repBtn.className = 'btn mini danger';
+            repBtn.textContent = '通報';
+            repBtn.addEventListener('click', async () => {
+              const reason = prompt(`${acc.name} さんを通報する理由を入力してね:`);
+              if (!reason) return;
+              try {
+                await sendCmd('report_user', { target: acc.name, reason });
+                alert('管理者に通報を送りました。');
+              } catch {}
+            });
+            acts.appendChild(repBtn);
+
+            if (isAdmin) {
+              const banBtn = document.createElement('button');
+              banBtn.className = 'btn mini admin';
+              banBtn.textContent = acc.banned ? '停止解除' : 'サイト追放';
+              banBtn.addEventListener('click', async () => {
+                if (acc.banned) await sendCmd('user_unban', { target: acc.name });
+                else {
+                  if (!confirm(`${acc.name} さんをサイトに入れないようにする？`)) return;
+                  await sendCmd('user_ban', { target: acc.name });
+                }
+              });
+              acts.appendChild(banBtn);
+            }
+            item.appendChild(acts);
+          }
+          memberListEl.appendChild(item);
+        }
+      }
+
+      let currentAdminTab = 'accounts';
+      function renderAdminPanel() {
+        if (!isAdmin) return;
+        adminBody.innerHTML = '';
+        if (currentAdminTab === 'accounts') {
+          if (!accounts.size) { adminBody.textContent = 'まだ登録アカウントがありません。'; return; }
+          for (const acc of accounts.values()) {
+            const row = document.createElement('div');
+            row.className = 'admin-row';
+            row.innerHTML = `<strong>${acc.name} ${acc.banned ? '<span style="color:#dc2626">[利用停止中]</span>' : ''}</strong>
+              <div>パスワード: <code>${acc.password || '(未設定)'}</code></div>
+              <div style="font-size:11px;color:#64748b">最終入室: ${new Date(acc.lastSeen).toLocaleString('ja-JP')}</div>`;
+            const btn = document.createElement('button');
+            btn.className = 'btn mini ' + (acc.banned ? '' : 'danger');
+            btn.style.alignSelf = 'flex-start';
+            btn.textContent = acc.banned ? '停止解除する' : 'この人を入れなくする（BAN）';
+            btn.addEventListener('click', async () => sendCmd(acc.banned ? 'user_unban' : 'user_ban', { target: acc.name }));
+            row.appendChild(btn);
+            adminBody.appendChild(row);
+          }
+        } else if (currentAdminTab === 'reports') {
+          if (!reports.length) { adminBody.textContent = '通報はまだありません。'; return; }
+          for (const r of reports.slice().reverse()) {
+            const row = document.createElement('div');
+            row.className = 'admin-row';
+            row.innerHTML = `<strong>通報: ${r.from} → ${r.target}</strong><div>理由: ${r.reason}</div><div style="font-size:11px;color:#64748b">${new Date(r.at).toLocaleString('ja-JP')}</div>`;
+            adminBody.appendChild(row);
+          }
+        } else if (currentAdminTab === 'blocks') {
+          if (!blocks.length) { adminBody.textContent = 'ブロック通知はまだありません。'; return; }
+          for (const b of blocks.slice().reverse()) {
+            const row = document.createElement('div');
+            row.className = 'admin-row';
+            row.innerHTML = `<strong>ブロック: ${b.from} が ${b.target} をブロック</strong><div style="font-size:11px;color:#64748b">${new Date(b.at).toLocaleString('ja-JP')}</div>`;
+            adminBody.appendChild(row);
+          }
+        } else if (currentAdminTab === 'recovery') {
+          const bySid = new Map();
+          for (const m of recoveryMsgs) {
+            if (!bySid.has(m.sessionId)) bySid.set(m.sessionId, []);
+            bySid.get(m.sessionId).push(m);
+          }
+          if (!bySid.size) { adminBody.textContent = 'パスワード忘れの相談はまだありません。'; return; }
+          for (const [sid, list] of bySid.entries()) {
+            const box = document.createElement('div');
+            box.className = 'admin-row';
+            const hint = list.find((x) => x.nameHint)?.nameHint || '名前未記入';
+            box.innerHTML = `<div><strong>相談スレッド（${hint}）</strong> <span style="font-size:11px;color:#64748b">${sid}</span></div>`;
+            const chat = document.createElement('div');
+            chat.className = 'recovery-chat';
+            for (const m of list) {
+              const d = document.createElement('div');
+              d.className = 'rec-msg' + (m.role === 'admin' ? ' me' : '');
+              d.textContent = (m.role === 'admin' ? '自分: ' : '相手: ') + m.text;
+              chat.appendChild(d);
+            }
+            box.appendChild(chat);
+            const rRow = document.createElement('div');
+            rRow.style.display = 'flex'; rRow.style.gap = '6px';
+            const inp = document.createElement('input');
+            inp.className = 'inp'; inp.style.flex = '1'; inp.placeholder = '返信';
+            const btn = document.createElement('button');
+            btn.className = 'btn send'; btn.textContent = '返信';
+            btn.addEventListener('click', async () => {
+              const text = inp.value.trim();
+              if (!text) return;
+              inp.value = '';
+              await sendCmd('pw_recovery_msg', { session_id: sid, role: 'admin', text });
+            });
+            rRow.appendChild(inp); rRow.appendChild(btn);
+            box.appendChild(rRow);
+            adminBody.appendChild(box);
+          }
+        }
+      }
+
+      adminOpenBtn.addEventListener('click', () => { adminModal.classList.add('open'); renderAdminPanel(); });
+      document.getElementById('adminCloseBtn').addEventListener('click', () => adminModal.classList.remove('open'));
+      document.querySelectorAll('[data-atab]').forEach((b) => b.addEventListener('click', () => {
+        document.querySelectorAll('[data-atab]').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        currentAdminTab = b.dataset.atab;
+        renderAdminPanel();
+      }));
+
+      const msgElements = new Map();
+      const deletedTargets = new Set();
+      const seenIds = new Set();
+      let sessionButtons = [], loading = false, eraserOn = false, pendingBgUrl = '';
+      let recStream = null, mediaRecorder = null, recChunks = [];
+      let liveStream = null, liveTimer = null, liveVideoEl = null, cnTimerInterval = null;
+
+      function getChatBackupKey() { return `cn_chat_backup_${syncInp.value.trim()}_${roomSel.value}`; }
+      function loadChatBackup() { try { return JSON.parse(localStorage.getItem(getChatBackupKey()) || '[]'); } catch { return []; } }
+      function saveChatBackupItem(row, p) {
+        if (!p || p.op !== 'say') return;
+        const key = p.msg_id || `row_${row.id || Date.now()}`;
+        const list = loadChatBackup().filter((x) => (x.payload?.msg_id || x.key) !== key);
+        list.push({ key, id: row.id || Date.now(), who: row.who || '自分', created_at: row.created_at || new Date().toISOString(), payload: p });
+        localStorage.setItem(getChatBackupKey(), JSON.stringify(list.slice(-300)));
+      }
+      function removeChatBackupItem(key) {
+        localStorage.setItem(getChatBackupKey(), JSON.stringify(loadChatBackup().filter((x) => (x.payload?.msg_id || x.key) !== key)));
+      }
+      function clearChatBackup() { localStorage.removeItem(getChatBackupKey()); }
+
+      async function sendCmd(op, extra = {}) {
+        const who = nameInp.value.trim() || '自分';
+        const row = { who, payload: { op, room: roomSel.value, sync_group: syncInp.value.trim() || 'default', sender_id: myId, ...extra } };
+        const { data, error } = await supabase.from('commands').insert([row]).select();
+        if (error) throw new Error('送信エラー: ' + error.message);
+        const savedRow = (data && data[0]) ? data[0] : row;
+        if (op === 'say') saveChatBackupItem(savedRow, savedRow.payload || row.payload);
+        return savedRow;
+      }
+
+      async function playTalkBgVideo(url, { broadcast = false } = {}) {
+        const target = String(url || mediaUrlInp.value || pendingBgUrl || '').trim();
+        if (!target) return;
+        pendingBgUrl = target;
+        talkBgVideo.src = target; talkBgVideo.loop = true; talkBgVideo.muted = false; talkBgVideo.volume = 1.0;
+        talkBgVideo.classList.add('active'); talkCard.classList.add('video-bg-active');
+        try { await talkBgVideo.play(); soundGateBtn.classList.remove('show'); }
+        catch { talkBgVideo.muted = true; try { await talkBgVideo.play(); } catch {} soundGateBtn.classList.add('show'); }
+        if (broadcast) await sendCmd('bg_video_play', { url: target, sound: true });
+      }
+      function stopTalkBgVideo() {
+        talkBgVideo.pause(); talkBgVideo.removeAttribute('src'); talkBgVideo.load();
+        talkBgVideo.classList.remove('active'); talkCard.classList.remove('video-bg-active'); soundGateBtn.classList.remove('show');
+      }
+      soundGateBtn.addEventListener('click', async () => { talkBgVideo.muted = false; try { await talkBgVideo.play(); soundGateBtn.classList.remove('show'); } catch {} });
+      bgOffBtn.addEventListener('click', async () => { stopTalkBgVideo(); try { await sendCmd('bg_video_stop'); } catch {} });
+
+      function clearCanvasLocal() {
+        rtCtx.save(); rtCtx.globalCompositeOperation = 'source-over';
+        rtCtx.fillStyle = '#ffffff'; rtCtx.fillRect(0, 0, rtCanvas.width, rtCanvas.height); rtCtx.restore();
+      }
+      clearCanvasLocal();
+      const setCanvasOpen = (open) => canvasModal.classList.toggle('open', open);
+      const setEraser = (on) => { eraserOn = !!on; rtEraser.classList.toggle('active', eraserOn); };
+      const applyTheme = (theme) => {
+        document.body.className = theme || '';
+        document.querySelectorAll('[data-theme]').forEach((b) => b.classList.toggle('active', (b.dataset.theme || '') === (theme || '')));
+      };
+
+      function renderDynamicButtons() {
+        dynamicBtns.innerHTML = '';
+        for (const spec of sessionButtons) {
+          const btn = document.createElement('button');
+          btn.type = 'button'; btn.className = 'btn' + (spec.danger ? ' danger' : '');
+          btn.textContent = spec.label || 'Ubuntuボタン';
+          btn.addEventListener('click', () => runUbuntuAction(spec.action, spec));
+          dynamicBtns.appendChild(btn);
+        }
+      }
+
+      async function uploadBlobToChat(blob, ext, label) {
+        const path = `${syncInp.value.trim()}/${roomSel.value}/cap-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+        const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || (ext === 'png' ? 'image/png' : 'video/webm') });
+        if (error) { statusEl.textContent = '失敗: ' + error.message; return; }
+        const url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+        const payload = { msg_id: 'msg_' + crypto.randomUUID().slice(0, 8), text: `[${label}]` };
+        if (ext === 'png') payload.image = url; else payload.video = url;
+        await sendCmd('say', payload);
+      }
+
+      snapBtn.addEventListener('click', async () => {
+        try {
+          const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 1 }, audio: false });
+          const vid = document.createElement('video'); vid.srcObject = stream; vid.muted = true; await vid.play();
+          await new Promise((r) => requestAnimationFrame(r));
+          const c = document.createElement('canvas'); c.width = vid.videoWidth || 1280; c.height = vid.videoHeight || 720;
+          c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height); stream.getTracks().forEach((t) => t.stop());
+          const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+          await uploadBlobToChat(blob, 'png', 'スクショ');
+        } catch {}
+      });
+
+      recBtn.addEventListener('click', async () => {
+        if (mediaRecorder && mediaRecorder.state === 'recording') { mediaRecorder.stop(); return; }
+        try {
+          recStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true });
+          recChunks = [];
+          const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+          mediaRecorder = new MediaRecorder(recStream, { mimeType });
+          mediaRecorder.ondataavailable = (e) => { if (e.data?.size > 0) recChunks.push(e.data); };
+          mediaRecorder.onstop = async () => {
+            const blob = new Blob(recChunks, { type: mimeType });
+            recStream?.getTracks().forEach((t) => t.stop()); recStream = null;
+            recBtn.textContent = '録画開始'; recBtn.classList.remove('live');
+            await uploadBlobToChat(blob, 'webm', '録画');
+          };
+          mediaRecorder.start(1000); recBtn.textContent = '録画停止'; recBtn.classList.add('live');
+        } catch {}
+      });
+
+      liveBtn.addEventListener('click', async () => {
+        if (liveStream) {
+          clearInterval(liveTimer); liveStream.getTracks().forEach((t) => t.stop()); liveStream = null;
+          liveBtn.textContent = '配信開始'; try { await sendCmd('stream_state', { active: false }); } catch {}
+          return;
+        }
+        try {
+          liveStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 10 }, audio: false });
+          liveVideoEl = document.createElement('video'); liveVideoEl.srcObject = liveStream; liveVideoEl.muted = true; await liveVideoEl.play();
+          liveBtn.textContent = '配信停止'; streamBar.classList.add('active');
+          await sendCmd('stream_state', { active: true, streamer: nameInp.value.trim() || '自分' });
+          const canvas = document.createElement('canvas'); const ctx = canvas.getContext('2d');
+          liveTimer = setInterval(async () => {
+            if (!liveStream) return;
+            canvas.width = 640; canvas.height = Math.round((liveVideoEl.videoHeight || 360) * (640 / (liveVideoEl.videoWidth || 640)));
+            ctx.drawImage(liveVideoEl, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.45);
+            streamFrame.src = dataUrl;
+            try { await sendCmd('stream_frame', { frame: dataUrl }); } catch {}
+          }, 1200);
+        } catch {}
+      });
+      streamHideBtn.addEventListener('click', () => streamBar.classList.remove('active'));
+
+      function drawSegment(p1, p2, color, size, eraser) {
+        rtCtx.save(); rtCtx.lineCap = 'round'; rtCtx.lineJoin = 'round'; rtCtx.lineWidth = Number(size) || 5;
+        rtCtx.strokeStyle = eraser ? '#ffffff' : (color || '#111111');
+        rtCtx.beginPath(); rtCtx.moveTo(p1.x, p1.y); rtCtx.lineTo(p2.x, p2.y); rtCtx.stroke(); rtCtx.restore();
+      }
+      function rtPoint(e) {
+        const r = rtCanvas.getBoundingClientRect();
+        return { x: ((e.clientX - r.left) / r.width) * rtCanvas.width, y: ((e.clientY - r.top) / r.height) * rtCanvas.height };
+      }
+      let drawing = false, lastPt = null;
+      rtCanvas.addEventListener('pointerdown', (e) => { drawing = true; rtCanvas.setPointerCapture(e.pointerId); lastPt = rtPoint(e); });
+      rtCanvas.addEventListener('pointermove', async (e) => {
+        if (!drawing || !lastPt) return; const pt = rtPoint(e);
+        drawSegment(lastPt, pt, rtColor.value, Number(rtSize.value), eraserOn);
+        try { await sendCmd('canvas_draw', { x1: lastPt.x, y1: lastPt.y, x2: pt.x, y2: pt.y, color: rtColor.value, size: Number(rtSize.value), eraser: eraserOn }); } catch {}
+        lastPt = pt;
+      });
+      const endDraw = () => { drawing = false; lastPt = null; };
+      rtCanvas.addEventListener('pointerup', endDraw); rtCanvas.addEventListener('pointercancel', endDraw);
+      rtEraser.addEventListener('click', () => setEraser(!eraserOn));
+      document.getElementById('rtClear').addEventListener('click', async () => { clearCanvasLocal(); await sendCmd('canvas_clear'); });
+      document.getElementById('rtClose').addEventListener('click', async () => { setCanvasOpen(false); await sendCmd('canvas_close'); });
+      document.getElementById('rtSendImg').addEventListener('click', async () => {
+        const blob = await new Promise((res) => rtCanvas.toBlob(res, 'image/png'));
+        if (blob) await uploadBlobToChat(blob, 'png', 'キャンバス');
+      });
+
+      const isHttpUrl = (u) => typeof u === 'string' && /^https?:\/\//i.test(u.trim());
+      const isVideoUrl = (u) => /\.(mp4|webm|mov|ogg|m4v)(\?.*)?$/i.test(u.trim());
+
+      const POLL_KEY = 'cn_poll_v3', POLL_VOTED_KEY = 'cn_poll_voted_v3', POLL_SHOWN_KEY = 'cn_poll_shown_v3';
+      const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+      function getPollState() {
+        try { const s = JSON.parse(localStorage.getItem(POLL_KEY)); if (s) return s; } catch {}
+        const init = { startedAt: Date.now(), expiresAt: Date.now() + ONE_DAY_MS, votes: { yes: 0, no: 0 } };
+        localStorage.setItem(POLL_KEY, JSON.stringify(init)); return init;
+      }
+      function renderPoll() {
+        const s = getPollState();
+        const yes = s.votes.yes || 0, no = s.votes.no || 0, total = yes + no;
+        const pct = (n) => total ? Math.round((n / total) * 100) : 0;
+        const left = s.expiresAt - Date.now();
+        document.getElementById('pollStats').innerHTML = `はい: ${yes}票 (${pct(yes)}%)<br>いいえ: ${no}票 (${pct(no)}%)<br>合計: ${total}票`;
+        document.getElementById('pollExpire').textContent = left <= 0 ? '期限切れ（投票終了）' : `残り ${Math.floor(left / 3600000)}時間${Math.floor((left % 3600000) / 60000)}分`;
+        return { s, expired: left <= 0, yes, no, total, pct };
+      }
+      function checkPoll() {
+        const info = renderPoll();
+        if (info.expired && localStorage.getItem(POLL_SHOWN_KEY) !== String(info.s.startedAt)) {
+          document.getElementById('pollFinalStats').innerHTML = `はい: ${info.yes}票 (${info.pct(info.yes)}%)<br>いいえ: ${info.no}票 (${info.pct(info.no)}%)<br>合計: ${info.total}票`;
+          document.getElementById('pollResultModal').classList.add('open');
+          localStorage.setItem(POLL_SHOWN_KEY, String(info.s.startedAt));
+          setTimeout(() => document.getElementById('pollResultModal').classList.remove('open'), 5000);
+        }
+      }
+      document.querySelectorAll('#pollModal [data-vote]').forEach((b) => b.addEventListener('click', async () => {
+        const s = getPollState(); s.votes[b.dataset.vote] = (s.votes[b.dataset.vote] || 0) + 1;
+        localStorage.setItem(POLL_KEY, JSON.stringify(s)); localStorage.setItem(POLL_VOTED_KEY, String(s.startedAt));
+        document.getElementById('pollModal').classList.remove('open'); renderPoll();
+        try { await sendCmd('poll_vote', { choice: b.dataset.vote }); } catch {}
+      }));
+      document.getElementById('pollCloseBtn').addEventListener('click', () => document.getElementById('pollModal').classList.remove('open'));
+
+      function removeMessageByKey(key) {
+        if (!key) return; deletedTargets.add(key); removeChatBackupItem(key);
+        const el = msgElements.get(key); if (el) { el.remove(); msgElements.delete(key); }
+      }
+
+      function renderMessage(row, p) {
+        const key = p.msg_id || `row_${row.id}`;
+        if (deletedTargets.has(key) || msgElements.has(key)) return;
+        if (myLocalBlocks.has(row.who)) return;
+        saveChatBackupItem(row, p);
+        const isMe = p.sender_id === myId;
+        const wrap = document.createElement('div');
+        wrap.className = 'msg' + (isMe ? ' me' : '');
+        const metaRow = document.createElement('div'); metaRow.className = 'meta-row';
+        const meta = document.createElement('div'); meta.className = 'meta';
+        meta.textContent = `${row.who || '相手'} · ${new Date(row.created_at || Date.now()).toLocaleTimeString('ja-JP')}`;
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button'; delBtn.className = 'btn mini danger'; delBtn.textContent = '削除';
+        delBtn.addEventListener('click', async () => { removeMessageByKey(key); try { await sendCmd('delete_msg', { target_msg_id: key }); } catch {} });
+        metaRow.appendChild(meta); metaRow.appendChild(delBtn);
+        const b = document.createElement('div');
+        b.className = 'b' + (p.stamp ? ' stamp-only' : '');
+        if (p.text) b.appendChild(document.createTextNode(p.text));
+        const mediaUrl = p.image || p.video || (isHttpUrl(p.text) ? p.text.trim() : '');
+        if (mediaUrl && isHttpUrl(mediaUrl)) {
+          if (p.video || isVideoUrl(mediaUrl)) {
+            const v = document.createElement('video'); v.src = mediaUrl; v.controls = true; v.playsinline = true; b.appendChild(v);
+          } else {
+            const img = document.createElement('img'); img.src = mediaUrl; img.loading = 'lazy'; b.appendChild(img);
+          }
+        }
+        wrap.appendChild(metaRow); wrap.appendChild(b);
+        board.appendChild(wrap); msgElements.set(key, wrap); board.scrollTop = board.scrollHeight;
+      }
+
+      async function runUbuntuAction(action, p = {}) {
+        switch (action) {
+          case 'canvas_open': setCanvasOpen(true); break;
+          case 'canvas_close': setCanvasOpen(false); break;
+          case 'canvas_clear': clearCanvasLocal(); break;
+          case 'bg_video_play': await playTalkBgVideo(p.url || p.value || pendingBgUrl, { broadcast: false }); break;
+          case 'bg_video_stop': stopTalkBgVideo(); break;
+          case 'blackout_on': blackoutLayer.style.display = 'block'; break;
+          case 'blackout_off': blackoutLayer.style.display = 'none'; break;
+          case 'glitch_on': board.classList.add('glitch-demo'); break;
+          case 'glitch_off': board.classList.remove('glitch-demo'); break;
+          case 'theme': applyTheme(p.theme || p.value || ''); break;
+          case 'timer_start': {
+            const box = document.getElementById('cnTimerBox');
+            let sec = Number(p.seconds || 60); const label = p.label || 'タイマー';
+            clearInterval(cnTimerInterval); box.style.display = 'block';
+            const tick = () => {
+              if (sec <= 0) { clearInterval(cnTimerInterval); box.textContent = `⏰ ${label} 終了！`; setTimeout(() => { box.style.display = 'none'; }, 5000); return; }
+              box.textContent = `⏳ ${label}: ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; sec--;
+            };
+            tick(); cnTimerInterval = setInterval(tick, 1000); break;
+          }
+          case 'timer_stop': clearInterval(cnTimerInterval); document.getElementById('cnTimerBox').style.display = 'none'; break;
+          case 'event_alert': alert(p.message || '通知'); break;
+        }
+      }
+
+      async function applyRow(row) {
+        if (!row) return;
+        const p = row.payload || {};
+
+        if (['user_register', 'user_login', 'user_ban', 'user_unban', 'report_user', 'block_user', 'pw_recovery_msg'].includes(p.op)) {
+          await loadDirectory();
+          renderMembers();
+          if (adminModal.classList.contains('open')) renderAdminPanel();
+          if (p.op === 'user_ban' && p.target === nameInp.value.trim() && !isAdmin) {
+            alert('管理者によりサイト利用が停止されました。');
+            location.reload();
+          }
+          return;
+        }
+
+        if ((p.sync_group || 'default') !== (syncInp.value.trim() || 'default')) return;
+        if ((p.room || 'main') !== roomSel.value) return;
+        const dedupKey = row.id ? `id_${row.id}` : `m_${p.op}_${p.msg_id || ''}_${p.x1 || ''}_${p.y1 || ''}`;
+        if (seenIds.has(dedupKey)) return; seenIds.add(dedupKey);
+
+        switch (p.op) {
+          case 'say': renderMessage(row, p); break;
+          case 'delete_msg': removeMessageByKey(p.target_msg_id); break;
+          case 'clear_view': board.innerHTML = ''; msgElements.clear(); break;
+          case 'wipe_all': board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); clearChatBackup(); clearCanvasLocal(); stopTalkBgVideo(); break;
+          case 'canvas_open': setCanvasOpen(true); break;
+          case 'canvas_close': setCanvasOpen(false); break;
+          case 'canvas_clear': clearCanvasLocal(); break;
+          case 'canvas_draw': drawSegment({ x: p.x1, y: p.y1 }, { x: p.x2, y: p.y2 }, p.color, p.size, p.eraser); break;
+          case 'bg_video_play': await playTalkBgVideo(p.url, { broadcast: false }); break;
+          case 'bg_video_stop': stopTalkBgVideo(); break;
+          case 'stream_state': streamBar.classList.toggle('active', !!p.active); streamTitle.textContent = p.active ? `ライブ配信中（${p.streamer || '相手'}）` : '配信停止'; break;
+          case 'stream_frame': if (p.frame) { streamBar.classList.add('active'); streamFrame.src = p.frame; streamMeta.textContent = '受信中 ' + new Date().toLocaleTimeString(); } break;
+          case 'add_button': sessionButtons.push(p); renderDynamicButtons(); break;
+          case 'poll_vote':
+            if (p.sender_id !== myId) {
+              const s = getPollState(); s.votes[p.choice] = (s.votes[p.choice] || 0) + 1;
+              localStorage.setItem(POLL_KEY, JSON.stringify(s)); renderPoll();
+            }
+            break;
+          default: await runUbuntuAction(p.op, p); break;
+        }
+      }
+
+      async function loadHistory() {
+        if (loading) return; loading = true;
+        try {
+          await loadDirectory(); renderMembers();
+          const { data: msgRows } = await supabase.from('commands').select('*')
+            .in('payload->>op', ['say', 'delete_msg', 'poll_vote', 'poll_reset'])
+            .order('id', { ascending: false }).limit(1000);
+          const orderedMsgs = (msgRows || []).slice().reverse();
+          for (const row of orderedMsgs) {
+            const p = row.payload || {};
+            if (p.op === 'delete_msg' && p.target_msg_id) { deletedTargets.add(p.target_msg_id); removeChatBackupItem(p.target_msg_id); }
+          }
+          for (const row of orderedMsgs) {
+            if (row.payload?.op === 'say') await applyRow(row);
+          }
+          for (const backup of loadChatBackup()) {
+            const p = backup.payload || {}; const key = p.msg_id || backup.key;
+            if (!deletedTargets.has(key) && !msgElements.has(key)) renderMessage(backup, p);
+          }
+          const { data: drawRows } = await supabase.from('commands').select('*')
+            .in('payload->>op', ['canvas_draw', 'canvas_clear'])
+            .order('id', { ascending: false }).limit(2000);
+          for (const row of (drawRows || []).slice().reverse()) await applyRow(row);
+          checkPoll();
+          statusEl.textContent = '接続OK';
+        } finally { loading = false; }
+      }
+
+      document.querySelectorAll('[data-theme]').forEach((btn) => btn.addEventListener('click', () => applyTheme(btn.dataset.theme || '')));
+      roomSel.addEventListener('change', () => { localStorage.setItem('cn_room', roomSel.value); syncUrlQuery(); board.innerHTML = ''; msgElements.clear(); seenIds.clear(); loadHistory(); });
+      syncInp.addEventListener('change', () => { localStorage.setItem('cn_sync_group', syncInp.value.trim()); syncUrlQuery(); board.innerHTML = ''; msgElements.clear(); seenIds.clear(); loadHistory(); });
+      nameInp.addEventListener('change', () => localStorage.setItem('cn_name', nameInp.value.trim() || '自分'));
+      document.getElementById('syncNowBtn').addEventListener('click', loadHistory);
+      document.getElementById('clearBtn').addEventListener('click', async () => { board.innerHTML = ''; msgElements.clear(); try { await sendCmd('clear_view'); } catch {} });
+      document.getElementById('wipeAllBtn').addEventListener('click', async () => { if (!confirm('全消しする？')) return; board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); clearChatBackup(); clearCanvasLocal(); stopTalkBgVideo(); try { await sendCmd('wipe_all'); } catch {} });
+      document.getElementById('copyUrlBtn').addEventListener('click', async () => { const u = buildPairingUrl(); try { await navigator.clipboard.writeText(u); statusEl.textContent = 'リンクコピー済'; } catch { prompt('コピー:', u); } });
+      document.getElementById('lineShareBtn').addEventListener('click', () => { window.open(`https://line.me/R/msg/text/?${encodeURIComponent('renダイストーク: ' + buildPairingUrl())}`, '_blank', 'noopener'); });
+
+      // スタンプ送信（送信ボタンの下のバーから即送信）
+      document.querySelectorAll('#stampBar [data-stamp]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const stamp = btn.dataset.stamp;
+          await sendCmd('say', { msg_id: 'msg_' + crypto.randomUUID().slice(0, 8), text: stamp, stamp: true });
+        });
+      });
+
+      let pendingFile = null;
+      fileInp.addEventListener('change', () => { pendingFile = fileInp.files?.[0] || null; fileNameEl.textContent = pendingFile ? pendingFile.name : ''; });
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const text = textInp.value.trim(), urlInp = mediaUrlInp.value.trim();
+        if (!text && !urlInp && !pendingFile) return;
+        if (['/canvas', 'canvas', 'お絵かき', 'キャンバス', '122'].includes(text.toLowerCase())) {
+          textInp.value = ''; setCanvasOpen(true); try { await sendCmd('canvas_open'); } catch {} return;
+        }
+        let imageUrl = '', videoUrl = '';
+        if (pendingFile) {
+          const ext = (pendingFile.name.split('.').pop() || 'bin').toLowerCase();
+          const path = `${syncInp.value.trim()}/${roomSel.value}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+          const { error } = await supabase.storage.from(BUCKET).upload(path, pendingFile, { contentType: pendingFile.type || 'application/octet-stream' });
+          if (!error) {
+            const pub = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+            if (pendingFile.type.startsWith('video/')) videoUrl = pub; else imageUrl = pub;
+          }
+          pendingFile = null; fileInp.value = ''; fileNameEl.textContent = '';
+        } else if (urlInp && isHttpUrl(urlInp)) {
+          if (isVideoUrl(urlInp)) videoUrl = urlInp; else imageUrl = urlInp;
+        }
+        textInp.value = ''; mediaUrlInp.value = '';
+        await sendCmd('say', { msg_id: 'msg_' + crypto.randomUUID().slice(0, 8), text: text || (videoUrl ? '[動画]' : '[画像]'), image: imageUrl, video: videoUrl });
+      });
+
+      supabase.channel('commands-rt').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'commands' }, (payload) => applyRow(payload.new)).subscribe();
+      checkPoll(); setInterval(checkPoll, 15000);
+      loadHistory();
+    }
   </script>
 </body>
 </html>
