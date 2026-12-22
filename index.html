@@ -564,7 +564,12 @@
         payload: { op, room: getRoom(), sync_group: getSyncGroup(), sender_id: myId, ...extra }
       };
       const { data, error } = await supabase.from('commands').insert([row]).select().single();
-      if (error) throw new Error(error.message);
+      if (error) {
+        const err = new Error(error.message || 'DB insert failed');
+        err.code = error.code || '';
+        err.details = error.details || '';
+        throw err;
+      }
       return data || row;
     }
 
@@ -1143,12 +1148,14 @@
         if (row.id != null && renderedIds.has(row.id)) return;
         if (!isAdmin && myLocalBlocks.has(who)) return;
         const isStamp = !p.media_url && typeof p.text === 'string' && /^(\p{Extended_Pictographic}|\uFE0F|\u200D|\s){1,8}$/u.test(p.text.trim());
+        const roomTag = p.room && p.room !== 'main' ? ` [${p.room}]` : '';
+        const displayWho = who + roomTag;
         if (p.client_msg_id && pendingEls.has(p.client_msg_id)) {
           const old = pendingEls.get(p.client_msg_id);
           pendingEls.delete(p.client_msg_id);
-          old.replaceWith(createMsgEl(who, p.text || '', p.media_url || '', p.media_type || '', isMe, row.created_at, isStamp));
+          old.replaceWith(createMsgEl(displayWho, p.text || '', p.media_url || '', p.media_type || '', isMe, row.created_at, isStamp));
         } else {
-          board.appendChild(createMsgEl(who, p.text || '', p.media_url || '', p.media_type || '', isMe, row.created_at, isStamp));
+          board.appendChild(createMsgEl(displayWho, p.text || '', p.media_url || '', p.media_type || '', isMe, row.created_at, isStamp));
         }
         if (row.id != null) renderedIds.add(row.id);
         scrollBoardBottom();
@@ -1169,8 +1176,8 @@
       syncBusy = true;
       try {
         const { data, error } = await supabase.from('commands').select('*').order('id', { ascending: true }).limit(2000);
-        if (error) { statusEl.textContent = '同期エラー'; return; }
-        statusEl.textContent = '同期OK';
+        if (error) { statusEl.textContent = '同期エラー: ' + (error.message || ''); return; }
+        statusEl.textContent = `同期OK (${(data || []).length}件 / ${getRoom()})`;
         for (const row of (data || [])) handlePayload(row);
       } finally {
         syncBusy = false;
@@ -1204,8 +1211,14 @@
       } catch (err) {
         el.classList.remove('pending');
         el.classList.add('failed');
-        el.querySelector('.retry-btn')?.classList.remove('hidden');
-        statusEl.textContent = '送信失敗';
+        const retryBtn = el.querySelector('.retry-btn');
+        if (retryBtn) {
+          retryBtn.classList.remove('hidden');
+          retryBtn.title = err.message || '送信失敗';
+        }
+        const metaEl = el.querySelector('.meta');
+        if (metaEl) metaEl.textContent = `${who} · 送信失敗 (${err.message || 'エラー'})`;
+        statusEl.textContent = '送信失敗: ' + (err.message || 'エラー');
       }
     }
 
@@ -1242,6 +1255,7 @@
       }
       if (!text && !mediaUrl) return;
       textInp.value = ''; mediaUrlInp.value = ''; pendingFile = null; fileInp.value = ''; fileNameEl.textContent = '';
+      showAppPage('chat');
       sendChatMessage(who, text, mediaUrl, mediaType);
     });
 
@@ -1430,7 +1444,12 @@
       renderPoll(); setInterval(renderPoll, 30000);
       loadDirectory().then(() => renderMembers());
       syncHistory();
-      supabase.channel('cmd-live').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'commands' }, (payload) => handlePayload(payload.new)).subscribe();
+      supabase.channel('cmd-live')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'commands' }, (payload) => handlePayload(payload.new))
+        .subscribe((st) => {
+          if (st === 'SUBSCRIBED') statusEl.textContent = `リアルタイム接続OK (${getRoom()})`;
+          else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') statusEl.textContent = 'リアルタイム再接続中...';
+        });
       setInterval(syncHistory, 2500);
     }
   </script>
