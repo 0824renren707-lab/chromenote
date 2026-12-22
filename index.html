@@ -77,7 +77,7 @@
       background: var(--panel);
       border-bottom: 1px solid var(--border);
       backdrop-filter: blur(8px);
-      padding-right: 195px; /* 右上の投票バッジと被らないように余白 */
+      padding-right: 195px;
     }
     .brand {
       display: flex;
@@ -470,7 +470,6 @@
         ...extra
       };
       if (!sb) {
-        // Supabase未設定でもローカルで即反映
         handleCommand(payload);
         return;
       }
@@ -575,7 +574,6 @@
         await bgVideo.play();
         audioGateBtn.classList.remove('show');
       } catch {
-        // 自動再生ブロック時はミュート再生して Audio ON ボタンを出す
         bgVideo.muted = true;
         bgVideo.play().catch(() => {});
         audioGateBtn.classList.add('show');
@@ -596,10 +594,10 @@
       audioGateBtn.classList.remove('show');
     });
 
-    // ===== 1日（24時間）限定 投票機能 =====
-    const POLL_KEY = 'cn_poll_data_v2';
-    const POLL_VOTED_KEY = 'cn_poll_voted_v2';
-    const POLL_RESULT_SHOWN_KEY = 'cn_poll_result_shown_v2';
+    // ===== 1日（24時間）限定 投票機能（Supabase 全員合算版） =====
+    const POLL_KEY = 'cn_poll_data_v3';
+    const POLL_VOTED_KEY = 'cn_poll_voted_v3';
+    const POLL_RESULT_SHOWN_KEY = 'cn_poll_result_shown_v3';
     const ONE_DAY_MS = 24 * 60 * 60 * 1000;
     let pollAutoCloseTimer = null;
 
@@ -619,6 +617,48 @@
 
     function savePollState(state) {
       localStorage.setItem(POLL_KEY, JSON.stringify(state));
+    }
+
+    async function syncPollFromSupabase() {
+      if (!sb) return;
+      const { data, error } = await sb
+        .from('commands')
+        .select('op, text, created_at')
+        .eq('room', roomSel.value)
+        .eq('sync_group', getSyncGroup())
+        .in('op', ['poll_vote', 'poll_reset'])
+        .order('created_at', { ascending: true });
+
+      if (error || !data) return;
+
+      let yes = 0;
+      let no = 0;
+      let startedAt = Date.now();
+      let hasReset = false;
+
+      for (const row of data) {
+        if (row.op === 'poll_reset') {
+          yes = 0;
+          no = 0;
+          startedAt = new Date(row.created_at).getTime();
+          hasReset = true;
+        } else if (row.op === 'poll_vote') {
+          if (!hasReset && yes === 0 && no === 0) {
+            startedAt = new Date(row.created_at).getTime();
+          }
+          if (row.text === 'yes') yes++;
+          if (row.text === 'no') no++;
+        }
+      }
+
+      const st = getPollState();
+      st.votes = { yes, no };
+      if (hasReset || yes > 0 || no > 0) {
+        st.startedAt = startedAt;
+        st.expiresAt = startedAt + ONE_DAY_MS;
+      }
+      savePollState(st);
+      checkPollOnLoadOrTick();
     }
 
     function renderPoll() {
@@ -669,7 +709,7 @@
       }, 5000);
     }
 
-    function castVote(choice) {
+    async function castVote(choice) {
       const info = renderPoll();
       if (info.expired) {
         document.getElementById('pollModal').classList.remove('open');
@@ -677,11 +717,14 @@
         return;
       }
       if (choice !== 'yes' && choice !== 'no') return;
+
       info.st.votes[choice] = (info.st.votes[choice] || 0) + 1;
       savePollState(info.st);
       localStorage.setItem(POLL_VOTED_KEY, String(info.st.startedAt));
       renderPoll();
       document.getElementById('pollModal').classList.remove('open');
+
+      await sendCmd('poll_vote', { text: choice });
     }
 
     document.querySelectorAll('#pollModal [data-vote]').forEach(btn => {
@@ -716,7 +759,6 @@
     function handleCommand(cmd) {
       if (!cmd || !cmd.op) return;
 
-      // room / sync_group フィルタ
       if (cmd.room && cmd.room !== roomSel.value) return;
       if (cmd.sync_group && cmd.sync_group !== getSyncGroup()) return;
 
@@ -779,6 +821,15 @@
         case 'timer_stop':
           clearInterval(cnTimerInterval);
           document.getElementById('cnTimerBox').style.display = 'none';
+          break;
+        case 'poll_vote':
+          if (cmd.sender_id !== senderId) {
+            const st = getPollState();
+            if (cmd.text === 'yes') st.votes.yes = (st.votes.yes || 0) + 1;
+            if (cmd.text === 'no') st.votes.no = (st.votes.no || 0) + 1;
+            savePollState(st);
+            renderPoll();
+          }
           break;
         case 'poll_reset': {
           const fresh = {
@@ -847,6 +898,7 @@
     // ===== 起動 =====
     window.addEventListener('DOMContentLoaded', () => {
       checkPollOnLoadOrTick();
+      syncPollFromSupabase();
       setInterval(checkPollOnLoadOrTick, 15000);
       startRealtime();
     });
