@@ -376,11 +376,35 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
+    const urlParams = new URLSearchParams(location.search);
+
+    // ===== 自分デバイス専用ロック =====
+    const OWNER_KEY = 'ren-only-device-8829'; // 好きな長い英数字に変えてね
+    const LOCK_FLAG = 'cn_owner_unlocked_v1';
+
+    if (urlParams.get('owner') === OWNER_KEY) {
+      localStorage.setItem(LOCK_FLAG, 'yes');
+      urlParams.delete('owner');
+      const cleanUrl = location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
+      history.replaceState(null, '', cleanUrl);
+    }
+
+    if (localStorage.getItem(LOCK_FLAG) !== 'yes') {
+      document.body.innerHTML = `
+        <div style="height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#f8fafc;font-family:sans-serif;text-align:center;padding:20px;">
+          <div>
+            <h2 style="margin:0 0 8px;">🔒 自分専用ページ</h2>
+            <p style="margin:0;color:#94a3b8;font-size:14px;">このデバイスからはアクセスできません。</p>
+          </div>
+        </div>
+      `;
+      throw new Error('Unauthorized device');
+    }
+
     // ===== Supabase 設定（自分のプロジェクトの値に置き換えてね） =====
     const SUPABASE_URL = 'https://YOUR_PROJECT.supabase.co';
     const SUPABASE_ANON_KEY = 'YOUR_ANON_KEY';
 
-    const urlParams = new URLSearchParams(location.search);
     const roomSel = document.getElementById('roomSel');
     const syncInp = document.getElementById('syncInp');
     const rtStatus = document.getElementById('rtStatus');
