@@ -243,7 +243,11 @@
     .rec-msg.me{background:#a6e37d;align-self:flex-end}
 
     #blackoutLayer{position:fixed;inset:0;z-index:9999;background:#000;display:none}
-    #pollBadge{position:fixed;top:64px;right:18px;z-index:40;background:rgba(15,23,42,.9);color:#fff;padding:8px 12px;border-radius:12px;font-size:11px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.28);min-width:155px}
+    #pollBadge{position:fixed;top:64px;right:18px;z-index:1500;background:rgba(15,23,42,.92);color:#fff;padding:8px 12px;border-radius:12px;font-size:11px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.28);min-width:176px;cursor:pointer}
+    body:has(#splashScreen:not(.fade-out):not(.hidden)) #pollBadge{display:none}
+    #pollBadge .poll-quick-row{display:flex;gap:6px;margin-top:6px}
+    #pollBadge .poll-quick-btn{flex:1;border:0;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;background:#2563eb;color:#fff}
+    #pollBadge .poll-quick-btn.no{background:#475569}
     .poll-card{background:#fff;color:#111;width:min(360px,100%);border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.35);text-align:center}
     .poll-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
     .poll-btns button{padding:11px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#111;font-weight:700;font-size:15px;cursor:pointer}
@@ -502,6 +506,11 @@
     <div style="font-weight:700">📊 このサイト面白いですか？</div>
     <div id="pollStats">読み込み中...</div>
     <div id="pollExpire" style="opacity:.75"></div>
+    <div class="poll-quick-row">
+      <button type="button" class="poll-quick-btn" id="quickVoteYes">はい</button>
+      <button type="button" class="poll-quick-btn no" id="quickVoteNo">いいえ</button>
+      <button type="button" class="poll-quick-btn" id="quickVoteOpen" style="background:#16a34a">投票</button>
+    </div>
   </div>
 
   <div id="pollModal" class="poll-modal">
@@ -555,7 +564,7 @@
 
     const myId = localStorage.getItem('cn_client_id') || crypto.randomUUID();
     localStorage.setItem('cn_client_id', myId);
-    const getSyncGroup = () => (bootQs.get('sync') || localStorage.getItem('cn_sync_group') || ('my-' + myId.slice(0, 8))).trim();
+    const getSyncGroup = () => (bootQs.get('sync') || localStorage.getItem('cn_sync_group') || 'ren-shared').trim();
     const getRoom = () => bootQs.get('room') || localStorage.getItem('cn_room') || 'main';
 
     async function insertCmd(who, op, extra = {}) {
@@ -1104,16 +1113,28 @@
         pollResultTimer = setTimeout(() => pollResultModal.classList.remove('open'), 5000);
       }
     }
-    document.getElementById('pollBadge').addEventListener('click', () => { renderPoll(); pollModal.classList.add('open'); });
+    async function submitPollVote(vote) {
+      const p = getPoll();
+      if (Date.now() > p.startedAt + DAY_MS) { pollModal.classList.remove('open'); renderPoll(); return; }
+      if (vote === 'yes') p.yes++; else p.no++;
+      p.voted = true; savePoll(p); pollModal.classList.remove('open'); renderPoll();
+      try {
+        await insertCmd(nameInp.value || 'ゲスト', 'poll_vote', { vote });
+        statusEl.textContent = '投票送信OK';
+      } catch (err) {
+        statusEl.textContent = '投票DB保存失敗(ローカル反映済): ' + (err.message || '');
+      }
+    }
+    document.getElementById('pollBadge').addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      renderPoll(); pollModal.classList.add('open');
+    });
+    document.getElementById('quickVoteYes').addEventListener('click', () => submitPollVote('yes'));
+    document.getElementById('quickVoteNo').addEventListener('click', () => submitPollVote('no'));
+    document.getElementById('quickVoteOpen').addEventListener('click', () => { renderPoll(); pollModal.classList.add('open'); });
     document.getElementById('pollCloseBtn').addEventListener('click', () => pollModal.classList.remove('open'));
     pollModal.querySelectorAll('button[data-vote]').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const p = getPoll();
-        if (Date.now() > p.startedAt + DAY_MS) { pollModal.classList.remove('open'); renderPoll(); return; }
-        if (btn.dataset.vote === 'yes') p.yes++; else p.no++;
-        p.voted = true; savePoll(p); pollModal.classList.remove('open'); renderPoll();
-        try { await insertCmd(nameInp.value || 'ゲスト', 'poll_vote', { vote: btn.dataset.vote }); } catch {}
-      });
+      btn.addEventListener('click', () => submitPollVote(btn.dataset.vote));
     });
 
     const dynamicBtns = document.getElementById('dynamicBtns');
@@ -1217,8 +1238,10 @@
           retryBtn.title = err.message || '送信失敗';
         }
         const metaEl = el.querySelector('.meta');
-        if (metaEl) metaEl.textContent = `${who} · 送信失敗 (${err.message || 'エラー'})`;
-        statusEl.textContent = '送信失敗: ' + (err.message || 'エラー');
+        const msg = err.message || '通信/RLSエラー';
+        if (metaEl) metaEl.textContent = `${who} · 送信失敗 (${msg})`;
+        statusEl.textContent = '送信失敗: ' + msg;
+        console.error('sendChatMessage failed:', err);
       }
     }
 
