@@ -249,7 +249,7 @@
     const SUPABASE_KEY = 'sb_publishable_n3PZW3oH6eGwu5vVRiGk8g_cgxnF7Al';
     const BUCKET = 'chromenote-media';
 
-    // ===== 自分デバイス専用ロック =====
+    // ===== 自分デバイス専用ロック（メインURLなら不要なので外したい場合はここを削除） =====
     const OWNER_KEY = 'ren-only-device-8829';
     const LOCK_FLAG = 'cn_owner_unlocked_v1';
     const bootQs = new URLSearchParams(location.search);
@@ -258,7 +258,7 @@
       bootQs.delete('owner');
       history.replaceState(null, '', location.pathname + (bootQs.toString() ? '?' + bootQs.toString() : ''));
     }
-    if (localStorage.getItem(LOCK_FLAG) !== 'yes') {
+    if (bootQs.get('sync') === 'onlyme-9x7k2p-ren' && localStorage.getItem(LOCK_FLAG) !== 'yes') {
       document.body.innerHTML = `<div style="height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#f8fafc;font-family:sans-serif;text-align:center;padding:20px"><div><h2>🔒 自分専用ページ</h2><p style="color:#94a3b8;font-size:14px">このデバイスからはアクセスできません。</p></div></div>`;
       throw new Error('Unauthorized device');
     }
@@ -369,12 +369,15 @@
       syncUrlQuery();
 
       const BTN_STORAGE_KEY = 'cn_ubuntu_buttons_v1';
+      // 以前保存されたボタンが残っていれば念のため消す
+      localStorage.removeItem(BTN_STORAGE_KEY);
+      let sessionButtons = [];
+
       const msgElements = new Map();
       const deletedTargets = new Set();
       const seenIds = new Set();
-      const seenMsgKeys = new Set();
       let maxRowId = 0, lastClearId = 0, loading = false, eraserOn = false;
-      let pendingBgUrl = localStorage.getItem('cn_bg_video_url') || '';
+      let pendingBgUrl = '';
       let recStream = null, mediaRecorder = null, recChunks = [];
       let liveStream = null, liveTimer = null, liveVideoEl = null;
       let cnTimerInterval = null;
@@ -388,7 +391,6 @@
         const target = String(url || mediaUrlInp.value || pendingBgUrl || '').trim();
         if (!target) { statusEl.textContent = '動画URLを指定してね'; return; }
         pendingBgUrl = target;
-        localStorage.setItem('cn_bg_video_url', target);
         talkBgVideo.src = target;
         talkBgVideo.loop = true;
         talkBgVideo.muted = false;
@@ -473,8 +475,9 @@
         board.classList.toggle('glitch-demo', next);
       }
 
-      function loadSavedButtons() { try { return JSON.parse(localStorage.getItem(BTN_STORAGE_KEY) || '[]'); } catch { return []; } }
-      function saveButtons(list) { localStorage.setItem(BTN_STORAGE_KEY, JSON.stringify(list)); }
+      // ===== 追加ボタンは保存せず、開いている間だけ保持 =====
+      function loadSavedButtons() { return sessionButtons; }
+      function saveButtons(list) { sessionButtons = list; }
       function renderDynamicButtons() {
         const list = loadSavedButtons();
         dynamicBtns.innerHTML = '';
@@ -782,6 +785,20 @@
           case 'delete_msg': removeMessageByKey(p.target_msg_id); break;
           case 'clear_view': board.innerHTML = ''; msgElements.clear(); if (row.id > lastClearId) lastClearId = row.id; break;
           case 'wipe_all': board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); clearCanvasLocal(); stopTalkBgVideo(); break;
+          case 'reset_all':
+            stopTalkBgVideo();
+            setCanvasOpen(false);
+            clearCanvasLocal();
+            setBlackout(false);
+            toggleGlitchDemo(false);
+            clearInterval(cnTimerInterval);
+            document.getElementById('cnTimerBox').style.display = 'none';
+            sessionButtons = [];
+            renderDynamicButtons();
+            localStorage.removeItem(BTN_STORAGE_KEY);
+            localStorage.removeItem('cn_bg_video_url');
+            location.reload();
+            break;
           case 'canvas_open': setCanvasOpen(true); break;
           case 'canvas_close': setCanvasOpen(false); break;
           case 'canvas_clear': clearCanvasLocal(); break;
@@ -814,10 +831,20 @@
           for (const row of data || []) {
             const p = row.payload || {};
             if ((p.sync_group || 'default') === getSyncGroup() && (p.room || 'main') === roomSel.value) {
-              if (p.op === 'poll_vote') { if (!pollStart) pollStart = new Date(row.created_at || Date.now()).getTime(); if (p.choice === 'yes') yes++; if (p.choice === 'no') no++; }
-              if (p.op === 'poll_reset') { yes = 0; no = 0; pollStart = new Date(row.created_at || Date.now()).getTime(); }
+              if (p.op === 'poll_vote') {
+                if (!pollStart) pollStart = new Date(row.created_at || Date.now()).getTime();
+                if (p.choice === 'yes') yes++;
+                if (p.choice === 'no') no++;
+              }
+              if (p.op === 'poll_reset') {
+                yes = 0; no = 0;
+                pollStart = new Date(row.created_at || Date.now()).getTime();
+              }
+              // 履歴から復元するのはチャットと削除だけ（Ubuntuコマンドは再実行しない）
+              if (p.op === 'say' || p.op === 'delete_msg') {
+                await applyRow(row, true);
+              }
             }
-            await applyRow(row, true);
           }
           if (yes > 0 || no > 0 || pollStart) {
             const s = getPollState(); s.votes = { yes, no };
