@@ -91,7 +91,6 @@
 
     #blackoutLayer{position:fixed;inset:0;z-index:9999;background:#000;display:none}
 
-    /* 投票バッジ・モーダル */
     #pollBadge{position:fixed;top:64px;right:18px;z-index:40;background:rgba(15,23,42,.9);color:#fff;padding:8px 12px;border-radius:12px;font-size:11px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.28);min-width:155px}
     .poll-modal{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px}
     .poll-modal.open{display:flex}
@@ -386,6 +385,35 @@
 
       function getSyncGroup() { return (syncInp.value || '').trim() || 'default'; }
 
+      // トークに送ったキャンバス・画像メッセージのバックアップ
+      function getChatBackupKey() {
+        return `cn_chat_backup_${getSyncGroup()}_${roomSel.value}`;
+      }
+      function loadChatBackup() {
+        try { return JSON.parse(localStorage.getItem(getChatBackupKey()) || '[]'); } catch { return []; }
+      }
+      function saveChatBackupItem(row, p) {
+        if (!p || p.op !== 'say') return;
+        const key = p.msg_id || `row_${row.id || Date.now()}`;
+        const list = loadChatBackup().filter((x) => (x.payload?.msg_id || x.key) !== key);
+        list.push({
+          key,
+          id: row.id || Date.now(),
+          who: row.who || '自分',
+          created_at: row.created_at || new Date().toISOString(),
+          payload: p
+        });
+        localStorage.setItem(getChatBackupKey(), JSON.stringify(list.slice(-150)));
+      }
+      function removeChatBackupItem(key) {
+        if (!key) return;
+        const list = loadChatBackup().filter((x) => (x.payload?.msg_id || x.key) !== key);
+        localStorage.setItem(getChatBackupKey(), JSON.stringify(list));
+      }
+      function clearChatBackup() {
+        localStorage.removeItem(getChatBackupKey());
+      }
+
       async function playTalkBgVideo(url, { broadcast = false } = {}) {
         const target = String(url || mediaUrlInp.value || pendingBgUrl || '').trim();
         if (!target) { statusEl.textContent = '動画URLを指定してね'; return; }
@@ -474,7 +502,6 @@
         board.classList.toggle('glitch-demo', next);
       }
 
-      // ===== 追加ボタンは保存せず、開いている間だけ保持 =====
       function loadSavedButtons() { return sessionButtons; }
       function saveButtons(list) { sessionButtons = list; }
       function renderDynamicButtons() {
@@ -505,8 +532,11 @@
         const who = nameInp.value.trim() || '自分';
         const row = { who, payload: { op, room: roomSel.value, sync_group: getSyncGroup(), sender_id: myId, ...extra } };
         broadcastLocal(row);
-        const { error } = await supabase.from('commands').insert([row]);
+        const { data, error } = await supabase.from('commands').insert([row]).select();
         if (error) throw new Error('送信エラー: ' + error.message);
+        const savedRow = (data && data[0]) ? data[0] : row;
+        if (op === 'say') saveChatBackupItem(savedRow, savedRow.payload || row.payload);
+        return savedRow;
       }
 
       function downloadBlob(blob, filename) {
@@ -688,6 +718,7 @@
       function removeMessageByKey(key) {
         if (!key) return;
         deletedTargets.add(key);
+        removeChatBackupItem(key);
         const el = msgElements.get(key);
         if (el) { el.remove(); msgElements.delete(key); }
       }
@@ -695,6 +726,7 @@
       function renderMessage(row, p) {
         const key = p.msg_id || `row_${row.id}`;
         if (deletedTargets.has(key) || msgElements.has(key)) return;
+        saveChatBackupItem(row, p);
         const isMe = p.sender_id === myId;
         const wrap = document.createElement('div');
         wrap.className = 'msg' + (isMe ? ' me' : '');
@@ -718,7 +750,17 @@
           if (p.video || isVideoUrl(mediaUrl)) {
             const v = document.createElement('video'); v.src = mediaUrl; v.controls = true; v.playsinline = true; b.appendChild(v);
           } else {
-            const img = document.createElement('img'); img.src = mediaUrl; img.loading = 'lazy'; b.appendChild(img);
+            const img = document.createElement('img');
+            img.src = mediaUrl;
+            img.loading = 'lazy';
+            img.addEventListener('error', () => {
+              const note = document.createElement('div');
+              note.style.fontSize = '11px';
+              note.style.color = '#991b1b';
+              note.textContent = '画像URLを読み込めませんでした';
+              b.appendChild(note);
+            }, { once: true });
+            b.appendChild(img);
           }
         }
         wrap.appendChild(metaRow); wrap.appendChild(b);
@@ -783,11 +825,10 @@
           case 'say': renderMessage(row, p); break;
           case 'delete_msg': removeMessageByKey(p.target_msg_id); break;
           case 'clear_view': board.innerHTML = ''; msgElements.clear(); if (row.id > lastClearId) lastClearId = row.id; break;
-          case 'wipe_all': board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); clearCanvasLocal(); stopTalkBgVideo(); break;
+          case 'wipe_all': board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); clearChatBackup(); clearCanvasLocal(); stopTalkBgVideo(); break;
           case 'reset_all':
             stopTalkBgVideo();
             setCanvasOpen(false);
-            // キャンバスの絵は消さない（clearCanvasLocal()を呼ばない）
             setBlackout(false);
             toggleGlitchDemo(false);
             clearInterval(cnTimerInterval);
@@ -824,27 +865,66 @@
       async function loadHistory() {
         if (loading) return; loading = true;
         try {
-          const { data, error } = await supabase.from('commands').select('*').order('id', { ascending: true }).limit(200);
-          if (error) { statusEl.textContent = '読込エラー'; return; }
+          // 1) チャット（say）・削除（delete_msg）・投票を最新1000件から取得（canvas_drawに押し出されないようにする）
+          const { data: msgRows, error: msgErr } = await supabase
+            .from('commands')
+            .select('*')
+            .in('payload->>op', ['say', 'delete_msg', 'poll_vote', 'poll_reset'])
+            .order('id', { ascending: false })
+            .limit(1000);
+
+          if (msgErr) { statusEl.textContent = '読込エラー'; return; }
+
+          const orderedMsgs = (msgRows || []).slice().reverse();
           let yes = 0, no = 0, pollStart = null;
-          for (const row of data || []) {
+          for (const row of orderedMsgs) {
             const p = row.payload || {};
-            if ((p.sync_group || 'default') === getSyncGroup() && (p.room || 'main') === roomSel.value) {
-              if (p.op === 'poll_vote') {
-                if (!pollStart) pollStart = new Date(row.created_at || Date.now()).getTime();
-                if (p.choice === 'yes') yes++;
-                if (p.choice === 'no') no++;
-              }
-              if (p.op === 'poll_reset') {
-                yes = 0; no = 0;
-                pollStart = new Date(row.created_at || Date.now()).getTime();
-              }
-              // 会話・削除・キャンバスで描いた線・全員消去だけ履歴から復元する（Ubuntuの一時コマンドは再実行しない）
-              if (p.op === 'say' || p.op === 'delete_msg' || p.op === 'canvas_draw' || p.op === 'canvas_clear') {
-                await applyRow(row, true);
-              }
+            if ((p.sync_group || 'default') !== getSyncGroup() || (p.room || 'main') !== roomSel.value) continue;
+            if (p.op === 'poll_vote') {
+              if (!pollStart) pollStart = new Date(row.created_at || Date.now()).getTime();
+              if (p.choice === 'yes') yes++;
+              if (p.choice === 'no') no++;
+            }
+            if (p.op === 'poll_reset') {
+              yes = 0; no = 0;
+              pollStart = new Date(row.created_at || Date.now()).getTime();
+            }
+            if (p.op === 'delete_msg' && p.target_msg_id) {
+              deletedTargets.add(p.target_msg_id);
+              removeChatBackupItem(p.target_msg_id);
             }
           }
+
+          for (const row of orderedMsgs) {
+            const p = row.payload || {};
+            if ((p.sync_group || 'default') !== getSyncGroup() || (p.room || 'main') !== roomSel.value) continue;
+            if (p.op === 'say') await applyRow(row, true);
+          }
+
+          // ローカルバックアップに残っているトーク画像/会話も補完
+          for (const backup of loadChatBackup()) {
+            const p = backup.payload || {};
+            const key = p.msg_id || backup.key;
+            if (!deletedTargets.has(key) && !msgElements.has(key)) {
+              renderMessage(backup, p);
+            }
+          }
+
+          // 2) キャンバス線（canvas_draw / canvas_clear）は別枠で取得して復元
+          const { data: drawRows } = await supabase
+            .from('commands')
+            .select('*')
+            .in('payload->>op', ['canvas_draw', 'canvas_clear'])
+            .order('id', { ascending: false })
+            .limit(2000);
+
+          const orderedDraws = (drawRows || []).slice().reverse();
+          for (const row of orderedDraws) {
+            const p = row.payload || {};
+            if ((p.sync_group || 'default') !== getSyncGroup() || (p.room || 'main') !== roomSel.value) continue;
+            await applyRow(row, true);
+          }
+
           if (yes > 0 || no > 0 || pollStart) {
             const s = getPollState(); s.votes = { yes, no };
             if (pollStart) { s.startedAt = pollStart; s.expiresAt = pollStart + ONE_DAY_MS; }
@@ -861,7 +941,7 @@
       nameInp.addEventListener('change', () => localStorage.setItem('cn_name', nameInp.value.trim() || '自分'));
       document.getElementById('syncNowBtn').addEventListener('click', loadHistory);
       document.getElementById('clearBtn').addEventListener('click', async () => { board.innerHTML = ''; msgElements.clear(); try { await sendCmd('clear_view'); } catch {} });
-      document.getElementById('wipeAllBtn').addEventListener('click', async () => { if (!confirm('全消しする？')) return; board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); clearCanvasLocal(); stopTalkBgVideo(); try { await sendCmd('wipe_all'); } catch {} });
+      document.getElementById('wipeAllBtn').addEventListener('click', async () => { if (!confirm('全消しする？')) return; board.innerHTML = ''; msgElements.clear(); deletedTargets.clear(); clearChatBackup(); clearCanvasLocal(); stopTalkBgVideo(); try { await sendCmd('wipe_all'); } catch {} });
       document.getElementById('copyUrlBtn').addEventListener('click', async () => { const u = buildPairingUrl(); try { await navigator.clipboard.writeText(u); statusEl.textContent = 'リンクコピー済'; } catch { prompt('コピー:', u); } });
       document.getElementById('lineShareBtn').addEventListener('click', () => { const u = buildPairingUrl(); window.open(`https://line.me/R/msg/text/?${encodeURIComponent('Chromeノート: ' + u)}`, '_blank', 'noopener'); });
 
