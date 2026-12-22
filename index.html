@@ -442,6 +442,10 @@
             <button id="streamHideBtn" class="btn" type="button">配信バー隠す</button>
           </div>
         </div>
+        <div id="dmHeader" style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700;color:#0f172a">
+          <span id="dmTitle">💬 メイン（みんな）</span>
+          <button id="dmBackLobbyBtn" class="btn mini" type="button">← 一覧に戻る</button>
+        </div>
         <div id="board" class="board"></div>
         <form id="form" class="composer">
           <input id="textInp" type="text" placeholder="メッセージを入力" aria-label="メッセージ" />
@@ -575,7 +579,12 @@
     const myId = localStorage.getItem('cn_client_id') || crypto.randomUUID();
     localStorage.setItem('cn_client_id', myId);
     const getSyncGroup = () => (bootQs.get('sync') || localStorage.getItem('cn_sync_group') || 'my-sync-01').trim();
-    const getRoom = () => bootQs.get('room') || localStorage.getItem('cn_room') || 'main';
+    let activeRoomOverride = null;
+    const dmRoomId = (a, b) => {
+      const pair = [String(a || '').trim(), String(b || '').trim()].sort((x, y) => x.localeCompare(y, 'ja'));
+      return 'dm:' + pair.join('__');
+    };
+    const getRoom = () => activeRoomOverride || bootQs.get('room') || localStorage.getItem('cn_room') || 'main';
 
     async function insertCmd(who, op, extra = {}) {
       const row = {
@@ -711,7 +720,10 @@
     }
 
     document.getElementById('goLobbyBtn').addEventListener('click', () => showAppPage('lobby'));
-    document.getElementById('goChatBtn').addEventListener('click', () => showAppPage('chat'));
+    document.getElementById('goChatBtn').addEventListener('click', () => {
+      if (!activeRoomOverride) openGroupRoom(roomSel.value || 'main');
+      else showAppPage('chat');
+    });
     document.getElementById('openShopBtn').addEventListener('click', () => showAppPage('shop'));
     document.getElementById('goShopHeaderBtn').addEventListener('click', () => showAppPage('shop'));
     document.getElementById('backFromShopBtn').addEventListener('click', () => showAppPage('lobby'));
@@ -955,8 +967,43 @@
       }).join('');
     }
 
+    function updateDmHeader(label) {
+      const el = document.getElementById('dmTitle');
+      if (el) el.textContent = label;
+    }
+
+    function openGroupRoom(roomId) {
+      activeRoomOverride = null;
+      if (roomSel) roomSel.value = roomId;
+      localStorage.setItem('cn_room', roomId);
+      const names = { main: 'メイン（みんな）', sub: 'サブ（みんな）', secret: '秘密（みんな）', 'wifi-local': 'Wi-Fi共通' };
+      updateDmHeader('💬 ' + (names[roomId] || roomId));
+      board.innerHTML = '';
+      renderedIds.clear();
+      pendingEls.clear();
+      showAppPage('chat');
+      syncHistory();
+    }
+
+    function openDmWith(targetName) {
+      const me = (nameInp.value || localStorage.getItem('cn_name') || 'ゲスト').trim();
+      const target = String(targetName || '').trim();
+      if (!target) return;
+      activeRoomOverride = dmRoomId(me, target);
+      const label = target === me ? `📝 ${target}（自分メモ）` : `💬 ${target} とのトーク（個室）`;
+      updateDmHeader(label);
+      board.innerHTML = '';
+      renderedIds.clear();
+      pendingEls.clear();
+      showAppPage('chat');
+      syncHistory();
+    }
+
+    document.getElementById('dmBackLobbyBtn').addEventListener('click', () => showAppPage('lobby'));
+
     lobbyMemberRow.addEventListener('click', (e) => {
-      if (e.target.closest('button[data-open-chat]')) showAppPage('chat');
+      const btn = e.target.closest('button[data-open-chat]');
+      if (btn) openDmWith(btn.dataset.openChat);
     });
 
     memberListEl.addEventListener('click', async (e) => {
@@ -986,6 +1033,15 @@
         const target = banBtn.dataset.ban;
         await insertCmd(me, bannedNames.has(target) ? 'user_unban' : 'user_ban', { target });
         await loadDirectory(); renderMembers();
+        return;
+      }
+      const item = e.target.closest('.member-item');
+      if (item && !e.target.closest('button')) {
+        const nameEl = item.querySelector('.member-name');
+        if (nameEl) {
+          const clean = nameEl.textContent.replace(/（自分）| 🚫/g, '').trim();
+          if (clean) openDmWith(clean);
+        }
       }
     });
 
@@ -1550,7 +1606,7 @@
       await supabase.from('commands').delete().gt('id', 0);
       renderedIds.clear(); pendingEls.clear(); board.innerHTML = '';
     });
-    roomSel.addEventListener('change', () => { localStorage.setItem('cn_room', roomSel.value); board.innerHTML = ''; renderedIds.clear(); syncHistory(); });
+    roomSel.addEventListener('change', () => { openGroupRoom(roomSel.value); });
     syncInp.addEventListener('change', () => { localStorage.setItem('cn_sync_group', syncInp.value.trim()); renderedIds.clear(); syncHistory(); });
 
     function openMainApp() {
