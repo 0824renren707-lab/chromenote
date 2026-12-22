@@ -52,7 +52,7 @@
     @keyframes splashPop{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}
     @keyframes splashLoad{from{width:0}to{width:100%}}
 
-    /* 認証・ログイン画面 */
+    /* 認証・ログイン・ロビー画面 */
     .gate-wrap{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px}
     .gate-card{width:100%;max-width:420px;background:#fff;border:1px solid #d5d2c8;border-radius:16px;padding:22px;box-shadow:0 10px 28px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:12px}
     .gate-card h1{margin:0;font-size:19px;display:flex;align-items:center;gap:8px}
@@ -104,15 +104,15 @@
     .btn.live{background:#dc2626;color:#fff;border-color:#b91c1c}
     .btn.mini{padding:3px 7px;font-size:11px;border-radius:7px;opacity:.92}
 
-    /* ロビー（最初に入る画面：入った人一覧を横並び＋下にスタンプショップボタン） */
+    /* ロビー（横並びメンバー一覧＋スタンプショップボタン） */
     .lobby-wrap{
-      flex:1;min-height:0;overflow:auto;padding:18px;
-      display:flex;flex-direction:column;gap:18px;
+      flex:1;min-height:0;overflow:auto;padding:16px;
+      display:flex;flex-direction:column;gap:16px;
     }
     .lobby-card{
       background:#fff;border:1px solid #dbd8cf;border-radius:16px;
       padding:16px;box-shadow:0 6px 20px rgba(0,0,0,.05);
-      display:flex;flex-direction:column;gap:14px;
+      display:flex;flex-direction:column;gap:12px;
     }
     .lobby-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
     .lobby-members-row{
@@ -120,14 +120,12 @@
       padding-bottom:6px;align-items:stretch;
     }
     .lobby-member-tile{
-      min-width:210px;max-width:240px;flex-shrink:0;
+      min-width:205px;max-width:235px;flex-shrink:0;
       background:#f8fafc;border:1px solid #cbd5e1;border-radius:14px;
       padding:12px;display:flex;flex-direction:column;gap:8px;
     }
     .lobby-member-tile.banned{background:#fef2f2;border-color:#fca5a5}
-    .shop-cta-wrap{
-      display:flex;justify-content:center;padding-top:4px;
-    }
+    .shop-cta-wrap{display:flex;justify-content:center;padding-top:4px}
     .shop-cta-btn{
       width:100%;max-width:460px;border:0;border-radius:14px;
       padding:14px 18px;font-size:15px;font-weight:800;
@@ -338,7 +336,7 @@
     </div>
   </div>
 
-  <!-- メインアプリ（最初はトーク画面を開かない：入った人一覧ロビーから開始） -->
+  <!-- メインアプリ（最初は入った人一覧ロビーから開始） -->
   <div id="app" class="app hidden">
     <header>
       <div class="hleft">
@@ -374,13 +372,13 @@
       </div>
     </header>
 
-    <!-- ページ1：入った人一覧ロビー（初期表示） -->
+    <!-- ページ1：入った人一覧ロビー（初期表示・横並び） -->
     <section id="lobbyPage" class="lobby-wrap">
       <div class="lobby-card">
         <div class="lobby-head">
           <div>
             <h2 style="margin:0;font-size:18px">入った人一覧（横並び）</h2>
-            <div style="font-size:12px;color:#64748b">相手を押すとその人のトーク画面に入れるよ（最初はトーク画面を開きません）</div>
+            <div style="font-size:12px;color:#64748b">前に入っていた人もSupabase履歴・ローカル保存からまとめて復元表示します</div>
           </div>
           <span id="lobbyMemberCount" style="font-size:12px;font-weight:700;color:#475569">0人</span>
         </div>
@@ -403,7 +401,7 @@
       </div>
     </section>
 
-    <!-- ページ3：トーク画面（メンバー一覧から選んだときだけ表示） -->
+    <!-- ページ3：トーク画面 -->
     <main id="chatPage" class="hidden">
       <aside class="member-panel" aria-label="参加メンバー一覧">
         <div class="member-head">
@@ -561,23 +559,51 @@
       return row;
     }
 
+    const MEMBER_CACHE_KEY = 'cn_known_members_v1';
     const accounts = new Map();
     const reports = [];
     const blocks = [];
     const recoveryMsgs = [];
     const bannedNames = new Set();
     const myLocalBlocks = new Set(JSON.parse(localStorage.getItem('cn_my_blocks_v1') || '[]'));
+    const membersMap = new Map();
+
+    function loadMemberCache() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(MEMBER_CACHE_KEY) || '[]');
+        if (Array.isArray(raw)) {
+          for (const m of raw) {
+            if (m && m.name) {
+              membersMap.set(String(m.name), {
+                name: String(m.name),
+                lastSeen: Number(m.lastSeen) || Date.now(),
+                banned: false
+              });
+            }
+          }
+        }
+      } catch {}
+    }
+
+    function saveMemberCache() {
+      try {
+        localStorage.setItem(MEMBER_CACHE_KEY, JSON.stringify([...membersMap.values()]));
+      } catch {}
+    }
+
+    loadMemberCache();
 
     async function loadDirectory() {
-      const { data } = await supabase
+      // 過去に入った人が limit で切れないよう、登録/ログイン系と全体履歴を分けて取得
+      const { data: authRows } = await supabase
         .from('commands')
         .select('*')
         .in('payload->>op', ['user_register', 'user_login', 'user_ban', 'user_unban', 'report_user', 'block_user', 'pw_recovery_msg'])
         .order('id', { ascending: true })
-        .limit(1500);
+        .limit(5000);
 
       accounts.clear(); reports.length = 0; blocks.length = 0; recoveryMsgs.length = 0; bannedNames.clear();
-      for (const row of (data || [])) {
+      for (const row of (authRows || [])) {
         const p = row.payload || {};
         const at = row.created_at || new Date().toISOString();
         if (p.op === 'user_register' || p.op === 'user_login') {
@@ -591,6 +617,11 @@
             lastSeen: at,
             banned: bannedNames.has(n)
           });
+          const t = new Date(at).getTime() || Date.now();
+          const cur = membersMap.get(n);
+          if (!cur || t >= cur.lastSeen) {
+            membersMap.set(n, { name: n, lastSeen: t, banned: false });
+          }
         } else if (p.op === 'user_ban' && p.target) {
           bannedNames.add(p.target);
           if (accounts.has(p.target)) accounts.get(p.target).banned = true;
@@ -608,6 +639,7 @@
           });
         }
       }
+      saveMemberCache();
     }
 
     const splashScreen = document.getElementById('splashScreen');
@@ -816,7 +848,6 @@
     const soundGateBtn = document.getElementById('soundGateBtn');
 
     const seenIds = new Set();
-    const membersMap = new Map();
     let lastBgUrl = '';
 
     function escapeHtml(s) {
@@ -833,6 +864,7 @@
       const t = atIso ? new Date(atIso).getTime() : Date.now();
       if (!prev || t >= prev.lastSeen) {
         membersMap.set(n, { name: n, lastSeen: t, banned: bannedNames.has(n) });
+        saveMemberCache();
       }
       renderMembers();
     }
@@ -1115,7 +1147,7 @@
     }
 
     async function syncHistory() {
-      const { data, error } = await supabase.from('commands').select('*').order('id', { ascending: true }).limit(400);
+      const { data, error } = await supabase.from('commands').select('*').order('id', { ascending: true }).limit(2000);
       if (error) { statusEl.textContent = '同期エラー'; return; }
       statusEl.textContent = '同期OK';
       for (const row of (data || [])) handlePayload(row);
@@ -1326,6 +1358,7 @@
         authGate.classList.add('hidden');
         appEl.classList.remove('hidden');
         showAppPage('lobby');
+        renderMembers();
         return;
       }
       appBooted = true;
@@ -1338,6 +1371,7 @@
       const savedTheme = localStorage.getItem('cn_theme') || '';
       document.body.className = savedTheme;
       document.querySelectorAll('button[data-theme]').forEach(b => b.classList.toggle('active', (b.dataset.theme || '') === savedTheme));
+      renderMembers();
       renderPoll(); setInterval(renderPoll, 30000);
       loadDirectory().then(() => renderMembers());
       syncHistory();
