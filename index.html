@@ -433,6 +433,20 @@
       border-radius:10px;padding:5px 9px;font-size:13px;color:#f1f5f9;
     }
     .stamp-btn.text-stamp{font-size:12px;font-weight:800;padding:6px 11px;background:linear-gradient(135deg,#1e293b,#0f172a);border-color:#38bdf8;color:#e0f2fe}
+    .pack-thumb{width:76px;height:76px;border-radius:16px;object-fit:cover;border:1px solid rgba(148,163,184,.35);box-shadow:0 6px 18px rgba(0,0,0,.3)}
+    .pack-row-top{display:flex;gap:12px;align-items:center}
+    .pack-badge{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;border:1px solid rgba(56,189,248,.35)}
+    .stamp-btn.img-stamp{padding:4px;display:inline-flex;align-items:center;justify-content:center}
+    .stamp-btn.img-stamp img{width:34px;height:34px;border-radius:8px;object-fit:cover;display:block}
+
+    .shop-guide{
+      background:rgba(30,41,59,.88);border:1px solid rgba(148,163,184,.28);
+      border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;
+    }
+    .shop-guide-title{font-size:14px;font-weight:800;color:#e0f2fe;margin:0}
+    .shop-guide-list{margin:0;padding-left:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px 14px;font-size:12.5px;color:#cbd5e1;line-height:1.5}
+    .shop-guide-list strong{color:#f8fafc}
+
 
   </style>
 </head>
@@ -573,7 +587,7 @@
       <!-- 一覧の下にスタンプショップボタン＋開催タイマー -->
       <div class="shop-cta-wrap" style="flex-direction:column;align-items:center;gap:8px">
         <button id="openShopBtn" class="shop-cta-btn" type="button">🛍️ スタンプショップ</button>
-        <div id="shopTimerLobby" style="font-size:14px;font-weight:800;color:#0f172a;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:8px 16px;box-shadow:0 2px 8px rgba(0,0,0,.06)">スタンプショップ開催まで 0時間30分00秒（延長中）</div>
+        <div id="shopTimerLobby" style="font-size:14px;font-weight:800;color:#0f172a;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:8px 16px;box-shadow:0 2px 8px rgba(0,0,0,.06)">スタンプショップ開催まで 0時間08分00秒</div>
       </div>
     </section>
 
@@ -584,7 +598,7 @@
         <span class="shop-wip-badge">開発中</span>
         <h2 class="shop-wip-title">スタンプショップ開発途中</h2>
         <p class="shop-wip-sub">公開まであと少し！カウントダウン終了後にオープンします。</p>
-        <div id="shopTimerPage" style="font-size:16px;font-weight:800;color:#e0f2fe;background:rgba(15,23,42,.82);border:1px solid rgba(56,189,248,.4);border-radius:12px;padding:10px 18px">スタンプショップ開催まで 0時間30分00秒（延長中）</div>
+        <div id="shopTimerPage" style="font-size:16px;font-weight:800;color:#e0f2fe;background:rgba(15,23,42,.82);border:1px solid rgba(56,189,248,.4);border-radius:12px;padding:10px 18px">スタンプショップ開催まで 0時間08分00秒</div>
         <button id="backFromShopBtn" class="btn" type="button">← トーク一覧に戻る</button>
       </div>
 
@@ -596,10 +610,20 @@
             <div style="font-size:12px;color:#94a3b8">一般ユーザーにはカウントダウンのみ表示されています（チャット送信で+15コイン）</div>
           </div>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <span id="shopCoinBadge" class="coin-pill">🪙 500 コイン</span>
-            <div id="shopTimerPageAdmin" style="font-size:13px;font-weight:800;color:#e0f2fe;background:rgba(15,23,42,.82);border:1px solid rgba(56,189,248,.4);border-radius:999px;padding:8px 14px">スタンプショップ開催まで 0時間30分00秒（延長中）</div>
+            <span id="shopCoinBadge" class="coin-pill">🪙 200 コイン</span>
+            <div id="shopTimerPageAdmin" style="font-size:13px;font-weight:800;color:#e0f2fe;background:rgba(15,23,42,.82);border:1px solid rgba(56,189,248,.4);border-radius:999px;padding:8px 14px">スタンプショップ開催まで 0時間08分00秒</div>
             <button id="backFromShopAdminBtn" class="btn" type="button">← トーク一覧に戻る</button>
           </div>
+        </div>
+        <div class="shop-guide" aria-label="スタンプショップの機能説明">
+          <h3 class="shop-guide-title">📌 スタンプショップの機能</h3>
+          <ul class="shop-guide-list">
+            <li><strong>管理者限定プレビュー:</strong> 一般にはカウントダウンのみ表示、管理者は中身を利用可能</li>
+            <li><strong>コイン入手:</strong> 初回 <strong>200コイン</strong> ／ チャット文字 <strong>100文字ごとに +3コイン</strong></li>
+            <li><strong>イベント報酬:</strong> Ubuntuのカウントダウンやメインのカウントダウンイベントで、<strong>今参加している人だけ</strong>コイン獲得</li>
+            <li><strong>オリジナルパック (824コイン):</strong> 今回渡した画像がベース（これから順次追加予定）</li>
+            <li><strong>パック購入:</strong> アニマル(150) / リアクション文字(200) / ゲーマー(250) / 挨拶・応援(180) / オリジナル(824)</li>
+          </ul>
         </div>
         <div id="shopPackGrid" class="shop-grid"></div>
       </div>
@@ -703,7 +727,7 @@
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-    const BUILD_VERSION = '2026-12-23-ui-v7';
+    const BUILD_VERSION = '2026-12-23-ui-v12';
     const SUPABASE_URL = 'https://akhkfrsxjnjhquvssylb.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_n3PZW3oH6eGwu5vVRiGk8g_cgxnF7Al';
     const BUCKET = 'chromenote-media';
@@ -889,8 +913,9 @@
       document.getElementById('goChatBtn').classList.toggle('active', page === 'chat');
       document.getElementById('goShopHeaderBtn').classList.toggle('active', page === 'shop');
       if (page === 'shop') {
-        document.getElementById('shopLockedView')?.classList.toggle('hidden', isAdmin);
-        document.getElementById('shopAdminView')?.classList.toggle('hidden', !isAdmin);
+        const unlocked = isAdmin || (typeof isShopOpen === 'function' && isShopOpen());
+        document.getElementById('shopLockedView')?.classList.toggle('hidden', unlocked);
+        document.getElementById('shopAdminView')?.classList.toggle('hidden', !unlocked);
       }
       if (page === 'chat') scrollBoardBottom();
     }
@@ -1368,16 +1393,26 @@
       timerInterval = setInterval(() => { left--; if (left <= 0) { clearInterval(timerInterval); timerBox.style.display = 'none'; } else timerBox.textContent = `⏱ 残り ${left}秒`; }, 1000);
     }
 
-    // スタンプショップ開催タイマー（30分カウントダウン・あり/なし＆延長中表示切替対応）
-    const SHOP_TIMER_KEY = 'cn_shop_target_ms_v3';
-    const SHOP_TIMER_DURATION_MS = 30 * 60 * 1000;
+    // === スタンプショップ開催タイマー（全端末同期・残り5分・自動オープン v11） ===
+    const SHOP_TIMER_KEY = 'cn_shop_target_ms_v5';
+    const SHOP_TIMER_DURATION_MS = 5 * 60 * 1000;
+    const SHOP_FIXED_TARGET_MS = new Date('2026-12-23T17:09:00+09:00').getTime();
+
     let shopTargetMs = Number(localStorage.getItem(SHOP_TIMER_KEY) || 0);
-    if (!shopTargetMs || shopTargetMs <= Date.now()) {
-      shopTargetMs = Date.now() + SHOP_TIMER_DURATION_MS;
+    if (!Number.isFinite(shopTargetMs) || shopTargetMs <= 0) {
+      shopTargetMs = SHOP_FIXED_TARGET_MS > Date.now()
+        ? SHOP_FIXED_TARGET_MS
+        : (Date.now() + SHOP_TIMER_DURATION_MS);
       localStorage.setItem(SHOP_TIMER_KEY, String(shopTargetMs));
     }
+
     let timerEnabled = localStorage.getItem('cn_shop_timer_enabled') !== '0';
-    let timerExtended = true;
+    let timerExtended = false;
+    let shopAutoOpened = false;
+
+    function isShopOpen() {
+      return Date.now() >= shopTargetMs;
+    }
 
     function applyTimerVisibility() {
       document.querySelectorAll('#shopTimerLobby,#shopTimerPage,#shopTimerPageAdmin').forEach((el) => {
@@ -1389,16 +1424,28 @@
       const val = Number(ms);
       if (!Number.isFinite(val) || val <= 0) return;
       shopTargetMs = val;
+      if (val > Date.now()) shopAutoOpened = false;
       localStorage.setItem(SHOP_TIMER_KEY, String(shopTargetMs));
       renderShopTimer();
     }
+
+    
+    // 17:09 固定ターゲット反映（残り8分）
+    shopTargetMs = SHOP_FIXED_TARGET_MS;
+    shopAutoOpened = false;
+    try { localStorage.setItem(SHOP_TIMER_KEY, String(shopTargetMs)); } catch {}
 
     function renderShopTimer() {
       applyTimerVisibility();
       const rem = Math.max(0, shopTargetMs - Date.now());
       let text = '';
       if (rem <= 0) {
-        text = 'スタンプショップ開催中！';
+        text = 'ショップ開催しました！';
+        if (!shopAutoOpened) {
+          shopAutoOpened = true;
+          if (typeof showAppPage === 'function') showAppPage('shop');
+          if (typeof showToastBanner === 'function') showToastBanner('ショップ開催しました！');
+        }
       } else {
         const totalSec = Math.floor(rem / 1000);
         const h = Math.floor(totalSec / 3600);
@@ -1407,12 +1454,10 @@
         const pad = (n) => String(n).padStart(2, '0');
         text = `スタンプショップ開催まで ${h}時間${pad(m)}分${pad(s)}秒${timerExtended ? '（延長中）' : ''}`;
       }
-      const el1 = document.getElementById('shopTimerLobby');
-      const el2 = document.getElementById('shopTimerPage');
-      const el3 = document.getElementById('shopTimerPageAdmin');
-      if (el1) el1.textContent = text;
-      if (el2) el2.textContent = text;
-      if (el3) el3.textContent = text;
+      ['shopTimerLobby', 'shopTimerPage', 'shopTimerPageAdmin'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      });
     }
 
     function applyShopTimerPayload(p, createdAt) {
@@ -1421,18 +1466,12 @@
         timerEnabled = p.enabled;
         localStorage.setItem('cn_shop_timer_enabled', timerEnabled ? '1' : '0');
       }
-      if (typeof p.extended === 'boolean') {
-        timerExtended = p.extended;
-      }
+      if (typeof p.extended === 'boolean') timerExtended = p.extended;
       if (p.target_ms) {
         setShopTargetMs(Number(p.target_ms));
       } else if (p.remaining_sec != null) {
         const base = createdAt ? new Date(createdAt).getTime() : Date.now();
         setShopTargetMs(base + Number(p.remaining_sec) * 1000);
-      } else if (p.hours != null || p.minutes != null || p.seconds != null) {
-        const base = createdAt ? new Date(createdAt).getTime() : Date.now();
-        const addSec = (Number(p.hours) || 0) * 3600 + (Number(p.minutes) || 0) * 60 + (Number(p.seconds) || 0);
-        setShopTargetMs(base + addSec * 1000);
       } else {
         renderShopTimer();
       }
@@ -1532,6 +1571,15 @@
         rtModal.classList.remove('open');
       }
       else if (op === 'shop_timer_set') applyShopTimerPayload(p, row.created_at);
+      else if (op === 'countdown_event_reward' || op === 'ubuntu_countdown_reward') {
+        const reward = Math.max(1, Number(p.coins ?? p.amount) || 50);
+        const eventId = String(p.event_id || p.event || row.id || 'ev');
+        const activeOnly = p.active_only !== false;
+        const isActiveUser = !activeOnly || (appBooted && !appEl.classList.contains('hidden'));
+        if (isActiveUser && claimEventRewardOnce(eventId, reward)) {
+          showToastBanner(`🎉 ${p.label || 'カウントダウンイベント'}達成！今参加中のため +${reward} コイン獲得`);
+        }
+      }
       else if (op === 'glitch_demo') {
         const sec = Math.max(1, Number(p.seconds) || 4);
         const target = p.target === 'all' ? document.body : board;
@@ -1636,8 +1684,9 @@
         el.querySelector('.meta').textContent = `${who} · ${t}`;
         if (saved.id != null) renderedIds.add(saved.id);
         pendingEls.delete(clientMsgId);
-        addCoins(15);
-        statusEl.textContent = '送信OK (+15コイン)';
+        const earnedCoins = calcTextCoins(text);
+        if (earnedCoins > 0) addCoins(earnedCoins);
+        statusEl.textContent = earnedCoins > 0 ? `送信OK (+${earnedCoins}コイン)` : '送信OK (100文字ごとに+3コイン)';
       } catch (err) {
         el.classList.remove('pending');
         el.classList.add('failed');
@@ -1885,101 +1934,53 @@
       setInterval(() => syncHistory(false), 2500);
     }
 
-    // スタンプショップ機能（初期500コイン制・絵文字＆テキストパック・localStorage保存）
+    // スタンプショップ機能（初回200コイン・100文字で3コイン・イベント報酬・オリジナルパック824コイン）
+    const ORIGINAL_PACK_THUMB = './%E3%83%8D%E3%82%AA%E3%83%B3%E8%BC%9D%E3%81%8F%E3%83%80%E3%82%A4%E3%82%B9%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3.png?v=4';
     const STAMP_PACKS = [
+      {
+        id: 'original_ren',
+        name: '✨ オリジナルパック（順次追加）',
+        price: 824,
+        badge: 'ベース画像あり・拡張予定',
+        thumb: ORIGINAL_PACK_THUMB,
+        items: [
+          { type: 'image', label: 'renダイス', url: ORIGINAL_PACK_THUMB }
+        ]
+      },
       { id: 'animal', name: '🐾 アニマルパック', price: 150, items: ['🐶', '🐱', '🦊', '🐼', '🐸'] },
       { id: 'reaction', name: '💬 リアクション文字パック', price: 200, items: ['了解！', 'ナイス！', '草', 'おつかれ！', '神'] },
       { id: 'gamer', name: '🎮 ゲーマーパック', price: 250, items: ['GG', 'ドン勝！', 'ラグい', 'VCおいで', '🏆'] },
       { id: 'daily', name: '🌙 挨拶・応援パック', price: 180, items: ['おはよう', 'おやすみ', 'がんばれ！', 'ありがとう', '✨'] }
     ];
-    const COIN_KEY = 'cn_shop_coins_v1';
-    const OWNED_PACKS_KEY = 'cn_shop_owned_packs_v1';
+    const COIN_KEY = 'cn_shop_coins_v2';
+    const OWNED_PACKS_KEY = 'cn_shop_owned_packs_v2';
+    const CHAR_PROGRESS_KEY = 'cn_shop_char_progress_v1';
+    const EVENT_CLAIMED_KEY = 'cn_shop_claimed_events_v1';
 
-    function getCoins() {
-      const raw = localStorage.getItem(COIN_KEY);
-      if (raw === null) {
-        localStorage.setItem(COIN_KEY, '500');
-        return 500;
-      }
-      const n = Number(raw);
-      return Number.isFinite(n) ? n : 500;
+    function showToastBanner(text) {
+      const tEl = document.createElement('div');
+      tEl.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:9998;background:#0f172a;color:#fff;padding:12px 20px;border-radius:12px;font-weight:800;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:90vw;text-align:center;border:1px solid rgba(56,189,248,.45)';
+      tEl.textContent = text;
+      document.body.appendChild(tEl);
+      setTimeout(() => tEl.remove(), 4000);
     }
-    function setCoins(n) {
-      localStorage.setItem(COIN_KEY, String(Math.max(0, Math.floor(n))));
-      renderShopUI();
+
+    function calcTextCoins(text) {
+      const len = String(text || '').trim().length;
+      if (len <= 0) return 0;
+      const prev = Number(localStorage.getItem(CHAR_PROGRESS_KEY) || 0) || 0;
+      const total = prev + len;
+      const units = Math.floor(total / 100);
+      localStorage.setItem(CHAR_PROGRESS_KEY, String(total % 100));
+      return units * 3;
     }
-    function getOwnedPacks() {
+
+    function claimEventRewardOnce(eventId, coins) {
       try {
-        const arr = JSON.parse(localStorage.getItem(OWNED_PACKS_KEY) || '[]');
-        return Array.isArray(arr) ? arr : [];
-      } catch { return []; }
-    }
-    function addCoins(delta) {
-      setCoins(getCoins() + delta);
-    }
-
-    function renderStampBar() {
-      const stampBar = document.getElementById('stampBar');
-      if (!stampBar) return;
-      const baseStamps = ['🎲', '😀', '😂', '👍', '❤️', '🔥', '🎉', '🤔', '😢', '👑'];
-      const owned = new Set(getOwnedPacks());
-      const extraItems = [];
-      for (const pack of STAMP_PACKS) {
-        if (owned.has(pack.id)) extraItems.push(...pack.items);
-      }
-      const all = [...baseStamps, ...extraItems];
-      stampBar.innerHTML = all.map((st) => {
-        const isText = st.length > 2 && !/^\p{Extended_Pictographic}/u.test(st);
-        return `<button type="button" class="stamp-btn ${isText ? 'text-stamp' : ''}" data-stamp="${escapeHtml(st)}">${escapeHtml(st)}</button>`;
-      }).join('');
-    }
-
-    function renderShopUI() {
-      const badge = document.getElementById('shopCoinBadge');
-      const grid = document.getElementById('shopPackGrid');
-      const coins = getCoins();
-      const owned = new Set(getOwnedPacks());
-      if (badge) badge.textContent = `🪙 ${coins} コイン`;
-      if (grid) {
-        grid.innerHTML = STAMP_PACKS.map((p) => {
-          const isOwned = owned.has(p.id);
-          const canBuy = coins >= p.price;
-          return `
-            <div class="pack-card">
-              <div class="pack-head">
-                <div class="pack-title">${escapeHtml(p.name)}</div>
-                <div class="pack-price">${isOwned ? '入手済み' : `🪙 ${p.price}`}</div>
-              </div>
-              <div class="pack-items">
-                ${p.items.map((it) => `<span class="pack-chip">${escapeHtml(it)}</span>`).join('')}
-              </div>
-              <button type="button" class="btn ${isOwned ? 'active' : 'send'}" data-buy-pack="${escapeHtml(p.id)}" ${isOwned || !canBuy ? 'disabled' : ''}>
-                ${isOwned ? '✓ スタンプバーに追加済み' : (canBuy ? 'コインで入手する' : 'コイン不足')}
-              </button>
-            </div>
-          `;
-        }).join('');
-      }
-      renderStampBar();
-    }
-
-    document.getElementById('shopPackGrid')?.addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-buy-pack]');
-      if (!btn) return;
-      const packId = btn.dataset.buyPack;
-      const pack = STAMP_PACKS.find((p) => p.id === packId);
-      if (!pack) return;
-      const owned = new Set(getOwnedPacks());
-      if (owned.has(pack.id)) return;
-      const coins = getCoins();
-      if (coins < pack.price) return;
-      owned.add(pack.id);
-      localStorage.setItem(OWNED_PACKS_KEY, JSON.stringify([...owned]));
-      setCoins(coins - pack.price);
-    });
-
-    renderShopUI();
-
-  </script>
-</body>
-</html>
+        const claimed = new Set(JSON.parse(localStorage.getItem(EVENT_CLAIMED_KEY) || '[]'));
+        if (claimed.has(eventId)) return false;
+        claimed.add(eventId);
+        localStorage.setItem(EVENT_CLAIMED_KEY, JSON.stringify([...claimed]));
+        addCoins(coins);
+        return true;
+      } c
