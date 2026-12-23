@@ -395,6 +395,45 @@
     .gate-card .gate-link{color:#1d4ed8!important}
     .gate-card .tab-btn{color:#334155!important}
     .gate-card .tab-btn.active{color:#0f172a!important}
+
+    /* 管理者通知パネルの文字コントラスト修正（v6） */
+    .admin-card{background:#ffffff;color:#0f172a!important;border:1px solid #cbd5e1}
+    .admin-body,.admin-body div,.admin-body strong,.admin-body span{color:#0f172a!important}
+    .admin-row{background:#f8fafc!important;border-color:#cbd5e1!important;color:#0f172a!important}
+    .admin-row code{background:#e2e8f0;color:#0f172a;padding:2px 6px;border-radius:6px}
+    .admin-body .inp{background:#ffffff!important;color:#0f172a!important;border-color:#94a3b8!important}
+
+    /* スタンプショップUI */
+    .shop-page{align-items:stretch!important;justify-content:flex-start!important}
+    .shop-shell{
+      width:100%;max-width:980px;margin:0 auto;
+      background:rgba(15,23,42,.86);backdrop-filter:blur(16px);
+      border:1px solid rgba(148,163,184,.25);border-radius:22px;
+      padding:22px;display:flex;flex-direction:column;gap:18px;
+      box-shadow:0 20px 50px rgba(0,0,0,.35);
+    }
+    .shop-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .coin-pill{
+      background:linear-gradient(135deg,#f59e0b,#eab308);color:#1e1b05;
+      font-weight:900;padding:8px 16px;border-radius:999px;font-size:14px;
+      box-shadow:0 6px 18px rgba(245,158,11,.35);
+    }
+    .shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+    .pack-card{
+      background:linear-gradient(165deg,rgba(30,41,59,.95),rgba(15,23,42,.95));
+      border:1px solid rgba(148,163,184,.26);border-radius:18px;
+      padding:16px;display:flex;flex-direction:column;gap:10px;
+    }
+    .pack-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .pack-title{font-size:16px;font-weight:800;color:#f8fafc}
+    .pack-price{font-size:13px;font-weight:800;color:#fde047}
+    .pack-items{display:flex;flex-wrap:wrap;gap:6px}
+    .pack-chip{
+      background:rgba(15,23,42,.8);border:1px solid rgba(148,163,184,.24);
+      border-radius:10px;padding:5px 9px;font-size:13px;color:#f1f5f9;
+    }
+    .stamp-btn.text-stamp{font-size:12px;font-weight:800;padding:6px 11px;background:linear-gradient(135deg,#1e293b,#0f172a);border-color:#38bdf8;color:#e0f2fe}
+
   </style>
 </head>
 <body>
@@ -540,12 +579,19 @@
 
     <!-- ページ2：スタンプショップページ -->
     <section id="shopPage" class="shop-page hidden">
-      <div class="shop-wip-card">
-        <span class="shop-wip-badge">開発中</span>
-        <h2 class="shop-wip-title">スタンプショップ開発途中</h2>
-        <p class="shop-wip-sub">次のアップデートでとうじょう</p>
-        <div id="shopTimerPage" style="font-size:16px;font-weight:800;color:#0284c7;background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:10px 18px">スタンプショップ開催まで 0時間30分00秒（延長中）</div>
-        <button id="backFromShopBtn" class="btn" type="button">← トーク一覧に戻る</button>
+      <div class="shop-shell">
+        <div class="shop-top">
+          <div>
+            <h2 style="margin:0;font-size:20px;color:#f8fafc">🛍️ スタンプショップ</h2>
+            <div style="font-size:12px;color:#94a3b8">入手したスタンプはトーク画面のスタンプバーに自動追加されます（チャット送信で+15コイン）</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span id="shopCoinBadge" class="coin-pill">🪙 500 コイン</span>
+            <div id="shopTimerPage" style="font-size:13px;font-weight:800;color:#e0f2fe;background:rgba(15,23,42,.82);border:1px solid rgba(56,189,248,.4);border-radius:999px;padding:8px 14px">スタンプショップ開催まで 0時間30分00秒（延長中）</div>
+            <button id="backFromShopBtn" class="btn" type="button">← トーク一覧に戻る</button>
+          </div>
+        </div>
+        <div id="shopPackGrid" class="shop-grid"></div>
       </div>
     </section>
 
@@ -647,7 +693,7 @@
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-    const BUILD_VERSION = '2026-12-23-ui-v5';
+    const BUILD_VERSION = '2026-12-23-ui-v6';
     const SUPABASE_URL = 'https://akhkfrsxjnjhquvssylb.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_n3PZW3oH6eGwu5vVRiGk8g_cgxnF7Al';
     const BUCKET = 'chromenote-media';
@@ -1573,7 +1619,8 @@
         el.querySelector('.meta').textContent = `${who} · ${t}`;
         if (saved.id != null) renderedIds.add(saved.id);
         pendingEls.delete(clientMsgId);
-        statusEl.textContent = '送信OK';
+        addCoins(15);
+        statusEl.textContent = '送信OK (+15コイン)';
       } catch (err) {
         el.classList.remove('pending');
         el.classList.add('failed');
@@ -1820,6 +1867,102 @@
         });
       setInterval(() => syncHistory(false), 2500);
     }
+
+    // スタンプショップ機能（初期500コイン制・絵文字＆テキストパック・localStorage保存）
+    const STAMP_PACKS = [
+      { id: 'animal', name: '🐾 アニマルパック', price: 150, items: ['🐶', '🐱', '🦊', '🐼', '🐸'] },
+      { id: 'reaction', name: '💬 リアクション文字パック', price: 200, items: ['了解！', 'ナイス！', '草', 'おつかれ！', '神'] },
+      { id: 'gamer', name: '🎮 ゲーマーパック', price: 250, items: ['GG', 'ドン勝！', 'ラグい', 'VCおいで', '🏆'] },
+      { id: 'daily', name: '🌙 挨拶・応援パック', price: 180, items: ['おはよう', 'おやすみ', 'がんばれ！', 'ありがとう', '✨'] }
+    ];
+    const COIN_KEY = 'cn_shop_coins_v1';
+    const OWNED_PACKS_KEY = 'cn_shop_owned_packs_v1';
+
+    function getCoins() {
+      const raw = localStorage.getItem(COIN_KEY);
+      if (raw === null) {
+        localStorage.setItem(COIN_KEY, '500');
+        return 500;
+      }
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : 500;
+    }
+    function setCoins(n) {
+      localStorage.setItem(COIN_KEY, String(Math.max(0, Math.floor(n))));
+      renderShopUI();
+    }
+    function getOwnedPacks() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(OWNED_PACKS_KEY) || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch { return []; }
+    }
+    function addCoins(delta) {
+      setCoins(getCoins() + delta);
+    }
+
+    function renderStampBar() {
+      const stampBar = document.getElementById('stampBar');
+      if (!stampBar) return;
+      const baseStamps = ['🎲', '😀', '😂', '👍', '❤️', '🔥', '🎉', '🤔', '😢', '👑'];
+      const owned = new Set(getOwnedPacks());
+      const extraItems = [];
+      for (const pack of STAMP_PACKS) {
+        if (owned.has(pack.id)) extraItems.push(...pack.items);
+      }
+      const all = [...baseStamps, ...extraItems];
+      stampBar.innerHTML = all.map((st) => {
+        const isText = st.length > 2 && !/^\p{Extended_Pictographic}/u.test(st);
+        return `<button type="button" class="stamp-btn ${isText ? 'text-stamp' : ''}" data-stamp="${escapeHtml(st)}">${escapeHtml(st)}</button>`;
+      }).join('');
+    }
+
+    function renderShopUI() {
+      const badge = document.getElementById('shopCoinBadge');
+      const grid = document.getElementById('shopPackGrid');
+      const coins = getCoins();
+      const owned = new Set(getOwnedPacks());
+      if (badge) badge.textContent = `🪙 ${coins} コイン`;
+      if (grid) {
+        grid.innerHTML = STAMP_PACKS.map((p) => {
+          const isOwned = owned.has(p.id);
+          const canBuy = coins >= p.price;
+          return `
+            <div class="pack-card">
+              <div class="pack-head">
+                <div class="pack-title">${escapeHtml(p.name)}</div>
+                <div class="pack-price">${isOwned ? '入手済み' : `🪙 ${p.price}`}</div>
+              </div>
+              <div class="pack-items">
+                ${p.items.map((it) => `<span class="pack-chip">${escapeHtml(it)}</span>`).join('')}
+              </div>
+              <button type="button" class="btn ${isOwned ? 'active' : 'send'}" data-buy-pack="${escapeHtml(p.id)}" ${isOwned || !canBuy ? 'disabled' : ''}>
+                ${isOwned ? '✓ スタンプバーに追加済み' : (canBuy ? 'コインで入手する' : 'コイン不足')}
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+      renderStampBar();
+    }
+
+    document.getElementById('shopPackGrid')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-buy-pack]');
+      if (!btn) return;
+      const packId = btn.dataset.buyPack;
+      const pack = STAMP_PACKS.find((p) => p.id === packId);
+      if (!pack) return;
+      const owned = new Set(getOwnedPacks());
+      if (owned.has(pack.id)) return;
+      const coins = getCoins();
+      if (coins < pack.price) return;
+      owned.add(pack.id);
+      localStorage.setItem(OWNED_PACKS_KEY, JSON.stringify([...owned]));
+      setCoins(coins - pack.price);
+    });
+
+    renderShopUI();
+
   </script>
 </body>
 </html>
