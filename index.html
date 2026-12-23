@@ -110,8 +110,9 @@
       display:flex;flex-direction:column;gap:16px;
     }
     .lobby-card{
-      background:#fff;border:1px solid #dbd8cf;border-radius:16px;
-      padding:16px;box-shadow:0 6px 20px rgba(0,0,0,.05);
+      background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);
+      border:1px solid #cbd5e1;border-radius:16px;
+      padding:16px;box-shadow:0 12px 28px rgba(15,23,42,.08);
       display:flex;flex-direction:column;gap:12px;
     }
     .lobby-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
@@ -121,9 +122,12 @@
     }
     .lobby-member-tile{
       min-width:205px;max-width:235px;flex-shrink:0;
-      background:#f8fafc;border:1px solid #cbd5e1;border-radius:14px;
+      background:#fff;border:1px solid #dbeafe;border-radius:14px;
       padding:12px;display:flex;flex-direction:column;gap:8px;
+      box-shadow:0 4px 12px rgba(15,23,42,.05);
+      transition:transform .14s ease,box-shadow .14s ease;
     }
+    .lobby-member-tile:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(15,23,42,.1)}
     .lobby-member-tile.banned{background:#fef2f2;border-color:#fca5a5}
     .shop-cta-wrap{display:flex;justify-content:center;padding-top:4px}
     .shop-cta-btn{
@@ -153,10 +157,10 @@
     .shop-wip-sub{margin:0;font-size:14px;color:#475569;line-height:1.6}
 
     main{flex:1;min-height:0;padding:8px;display:flex;gap:8px;overflow:hidden}
-    .card{position:relative;flex:1;min-width:0;min-height:0;background:#fff;border-radius:14px;padding:8px;display:flex;flex-direction:column;overflow:hidden;gap:8px}
+    .card{position:relative;flex:1;min-width:0;min-height:0;background:#fff;border:1px solid #cbd5e1;border-radius:14px;padding:8px;display:flex;flex-direction:column;overflow:hidden;gap:8px;box-shadow:0 8px 24px rgba(15,23,42,.06)}
     .card > :not(#talkBgVideo){position:relative;z-index:1}
 
-    .member-panel{width:245px;flex-shrink:0;background:#fff;border-radius:14px;display:flex;flex-direction:column;overflow:hidden;border:1px solid #dbd8cf}
+    .member-panel{width:245px;flex-shrink:0;background:#fff;border-radius:14px;display:flex;flex-direction:column;overflow:hidden;border:1px solid #cbd5e1;box-shadow:0 6px 18px rgba(15,23,42,.05)}
     .member-head{padding:10px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-weight:700;font-size:13px;display:flex;justify-content:space-between;align-items:center}
     .member-list{flex:1;overflow:auto;padding:6px;display:flex;flex-direction:column;gap:6px}
     .member-item{display:flex;flex-direction:column;gap:5px;padding:8px 10px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0}
@@ -191,6 +195,7 @@
     .stream-stage{display:flex;align-items:center;gap:10px;width:100%;justify-content:space-between;flex-wrap:wrap}
     .stream-stage img{max-height:190px;max-width:100%;border-radius:8px;background:#000;object-fit:contain}
 
+    #dmHeader{background:linear-gradient(90deg,#eff6ff,#f8fafc)!important;border-color:#bfdbfe!important}
     .board{flex:1;min-height:0;overflow:auto;background:#7c96b4;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
     .glitch-demo{animation:glitchJitter .18s infinite;filter:contrast(1.4) hue-rotate(25deg)}
     @keyframes glitchJitter{
@@ -202,7 +207,7 @@
     .msg.failed .b{border:2px solid #dc2626}
     .meta-row{display:flex;align-items:center;gap:6px;padding:0 4px}
     .meta{font-size:11px;color:#eef3f8}
-    .b{display:inline-block;padding:10px 14px;border-radius:16px;background:#fff;color:#111;word-break:break-word;white-space:pre-wrap;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+    .b{display:inline-block;padding:10px 14px;border-radius:16px;background:#fff;color:#111;word-break:break-word;white-space:pre-wrap;box-shadow:0 2px 6px rgba(15,23,42,.12)}
     .msg.me .b{background:#a6e37d;color:#111}
     .b.stamp-only{font-size:34px;line-height:1.15;padding:6px 12px;background:transparent;box-shadow:none}
     .b img,.b video{display:block;max-width:min(360px,70vw);max-height:360px;border-radius:10px;margin-top:6px;object-fit:contain;background:#fff}
@@ -506,12 +511,35 @@
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
+    const BUILD_VERSION = '2026-12-23-ui-v3';
     const SUPABASE_URL = 'https://akhkfrsxjnjhquvssylb.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_n3PZW3oH6eGwu5vVRiGk8g_cgxnF7Al';
     const BUCKET = 'chromenote-media';
     const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
     try { sessionStorage.removeItem('cn_robot_ok'); } catch {}
+
+    function triggerSafeReload(ver) {
+      const key = 'cn_reloaded_' + String(ver || BUILD_VERSION);
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+      const u = new URL(location.href);
+      u.searchParams.set('v', String(ver || Date.now()));
+      location.replace(u.toString());
+    }
+
+    async function checkRemoteBuildVersion() {
+      try {
+        const res = await fetch(`./index.html?cb=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const html = await res.text();
+        const m = html.match(/const BUILD_VERSION = '([^']+)'/);
+        if (m && m[1] && m[1] !== BUILD_VERSION) {
+          triggerSafeReload(m[1]);
+        }
+      } catch {}
+    }
+    setInterval(checkRemoteBuildVersion, 30000);
 
     const OWNER_KEY = 'ren-only-device-8829';
     const LOCK_FLAG = 'cn_owner_unlocked_v1';
@@ -1143,12 +1171,20 @@
       timerInterval = setInterval(() => { left--; if (left <= 0) { clearInterval(timerInterval); timerBox.style.display = 'none'; } else timerBox.textContent = `⏱ 残り ${left}秒`; }, 1000);
     }
 
-    // スタンプショップ開催タイマー（30分延長版・延長中表示付き）
+    // スタンプショップ開催タイマー（30分延長版・あり/なし＆延長中表示切替対応）
     const SHOP_TIMER_KEY = 'cn_shop_target_ms_v2';
-    const DEFAULT_SHOP_TARGET_MS = 1798011900000; // 2026-12-23 16:45:00 JST（30分延長後）
+    const DEFAULT_SHOP_TARGET_MS = 1798011900000;
     let shopTargetMs = Number(localStorage.getItem(SHOP_TIMER_KEY) || 0) || DEFAULT_SHOP_TARGET_MS;
     if (!localStorage.getItem(SHOP_TIMER_KEY)) {
       localStorage.setItem(SHOP_TIMER_KEY, String(shopTargetMs));
+    }
+    let timerEnabled = localStorage.getItem('cn_shop_timer_enabled') !== '0';
+    let timerExtended = true;
+
+    function applyTimerVisibility() {
+      document.querySelectorAll('#shopTimerLobby,#shopTimerPage').forEach((el) => {
+        el.classList.toggle('hidden', !timerEnabled);
+      });
     }
 
     function setShopTargetMs(ms) {
@@ -1160,6 +1196,7 @@
     }
 
     function renderShopTimer() {
+      applyTimerVisibility();
       const rem = Math.max(0, shopTargetMs - Date.now());
       let text = '';
       if (rem <= 0) {
@@ -1170,7 +1207,7 @@
         const m = Math.floor((totalSec % 3600) / 60);
         const s = totalSec % 60;
         const pad = (n) => String(n).padStart(2, '0');
-        text = `スタンプショップ開催まで ${h}時間${pad(m)}分${pad(s)}秒（延長中）`;
+        text = `スタンプショップ開催まで ${h}時間${pad(m)}分${pad(s)}秒${timerExtended ? '（延長中）' : ''}`;
       }
       const el1 = document.getElementById('shopTimerLobby');
       const el2 = document.getElementById('shopTimerPage');
@@ -1180,6 +1217,13 @@
 
     function applyShopTimerPayload(p, createdAt) {
       if (!p) return;
+      if (typeof p.enabled === 'boolean') {
+        timerEnabled = p.enabled;
+        localStorage.setItem('cn_shop_timer_enabled', timerEnabled ? '1' : '0');
+      }
+      if (typeof p.extended === 'boolean') {
+        timerExtended = p.extended;
+      }
       if (p.target_ms) {
         setShopTargetMs(Number(p.target_ms));
       } else if (p.remaining_sec != null) {
@@ -1189,6 +1233,8 @@
         const base = createdAt ? new Date(createdAt).getTime() : Date.now();
         const addSec = (Number(p.hours) || 0) * 3600 + (Number(p.minutes) || 0) * 60 + (Number(p.seconds) || 0);
         setShopTargetMs(base + addSec * 1000);
+      } else {
+        renderShopTimer();
       }
     }
 
@@ -1208,7 +1254,6 @@
       }
     }
 
-    // 起動後に新しく届いたコマンドのIDを記録（過去の履歴や2.5秒同期で再発火させない）
     const seenCanvasOpenIds = new Set();
     let initialHistoryLoaded = false;
 
@@ -1223,7 +1268,13 @@
         return;
       }
 
-      // ボタンなし・部屋無視・1回きり（閉じても2.5秒同期でもリロードでもループしない）
+      if (op === 'force_reload') {
+        if (!isInitialSync && initialHistoryLoaded) {
+          triggerSafeReload(p.version || row.id || Date.now());
+        }
+        return;
+      }
+
       if (op === 'canvas_open_only') {
         const cmdKey = String(row.id ?? row.created_at ?? '');
         const lsKey = 'cn_canvas_opened_' + cmdKey;
@@ -1249,7 +1300,7 @@
       if (op === 'chat') {
         if (row.id != null && renderedIds.has(row.id)) return;
         if (!isAdmin && myLocalBlocks.has(who)) return;
-        const isStamp = !p.media_url && typeof p.text === 'string' && /^(\p{Extended_Pictographic}|\uFE0F|\u200D|\s){1,8}$/u.test(p.text.trim());
+        const isStamp = !p.media_url && typeof p.text === 'string' && /^(\p{Extended_Pictographic}|️|‍|\s){1,8}$/u.test(p.text.trim());
         const roomTag = p.room && p.room !== 'main' ? ` [${p.room}]` : '';
         const displayWho = who + roomTag;
         if (p.client_msg_id && pendingEls.has(p.client_msg_id)) {
@@ -1360,7 +1411,7 @@
     async function sendChatMessage(who, text, mediaUrl, mediaType, existingClientMsgId = null) {
       const clientMsgId = existingClientMsgId || ('m_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
       let el = pendingEls.get(clientMsgId);
-      const isStamp = !mediaUrl && typeof text === 'string' && /^(\p{Extended_Pictographic}|\uFE0F|\u200D|\s){1,8}$/u.test(text.trim());
+      const isStamp = !mediaUrl && typeof text === 'string' && /^(\p{Extended_Pictographic}|️|‍|\s){1,8}$/u.test(text.trim());
       if (!el) {
         el = createMsgEl(who, text, mediaUrl, mediaType, true, new Date().toISOString(), isStamp, clientMsgId);
         board.appendChild(el);
