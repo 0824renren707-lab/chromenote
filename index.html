@@ -313,9 +313,16 @@
       background:rgba(56,189,248,.16);color:#7dd3fc!important;
       border:1px solid rgba(56,189,248,.35);padding:5px 12px;border-radius:999px;
     }
-    .lobby-members-row{gap:14px;padding:4px 2px 10px}
+    .lobby-members-row{
+      display:grid !important;
+      grid-template-columns:1fr;
+      gap:10px;
+      padding:4px 2px 10px;
+      overflow-x:visible;
+    }
     .lobby-member-tile{
-      min-width:225px;max-width:255px;
+      min-width:0;max-width:none;width:100%;
+      flex-direction:row;align-items:center;justify-content:space-between;
       background:linear-gradient(165deg,rgba(30,41,59,.92),rgba(15,23,42,.92));
       border:1px solid rgba(148,163,184,.24);border-radius:18px;
       padding:16px;gap:12px;
@@ -333,9 +340,11 @@
     }
     .member-name{color:#f8fafc;font-size:14px}
     .member-time{color:#94a3b8}
+    .lobby-member-tile .member-top{flex:1;min-width:0}
     .lobby-member-tile .btn.send{
       background:linear-gradient(90deg,#10b981,#06b6d4);
-      border:0;color:#06202a;font-weight:800;padding:8px 12px;border-radius:11px;
+      border:0;color:#06202a;font-weight:800;padding:9px 14px;border-radius:11px;
+      flex-shrink:0;white-space:nowrap;
     }
 
     .shop-cta-wrap{gap:12px!important}
@@ -374,6 +383,18 @@
     .board{background:linear-gradient(180deg,#1e293b 0%,#0f172a 100%);border:1px solid rgba(148,163,184,.16)}
     .stamp-bar{background:rgba(15,23,42,.78);border-color:rgba(148,163,184,.22)}
     .stamp-btn{background:rgba(30,41,59,.9);border-color:rgba(148,163,184,.25);color:#fff}
+
+    /* 入口画面の文字コントラスト修正 */
+    .gate-card{background:#ffffff;color:#0f172a;border:1px solid #cbd5e1}
+    .gate-card h1,.gate-card h1 span,.gate-card label,.gate-card .field-lbl{color:#0f172a!important}
+    .gate-card .gate-sub{color:#334155!important}
+    .gate-card #captchaLabel{color:#0f172a!important}
+    .gate-card .robot-status{color:#334155!important}
+    .gate-card .robot-status.ok{color:#15803d!important}
+    .gate-card .gate-inp,.gate-card .gate-ta{background:#f8fafc!important;color:#0f172a!important;border-color:#94a3b8!important}
+    .gate-card .gate-link{color:#1d4ed8!important}
+    .gate-card .tab-btn{color:#334155!important}
+    .gate-card .tab-btn.active{color:#0f172a!important}
   </style>
 </head>
 <body>
@@ -502,7 +523,7 @@
       <div class="lobby-card">
         <div class="lobby-head">
           <div>
-            <h2 style="margin:0;font-size:18px">トーク一覧（横並び）</h2>
+            <h2 style="margin:0;font-size:18px">トーク一覧（縦並び）</h2>
             <div style="font-size:12px;color:#64748b">前に入っていた人もSupabase履歴・ローカル保存からまとめて復元表示します</div>
           </div>
           <span id="lobbyMemberCount" style="font-size:12px;font-weight:700;color:#475569">0人</span>
@@ -626,7 +647,7 @@
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-    const BUILD_VERSION = '2026-12-23-ui-v4';
+    const BUILD_VERSION = '2026-12-23-ui-v5';
     const SUPABASE_URL = 'https://akhkfrsxjnjhquvssylb.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_n3PZW3oH6eGwu5vVRiGk8g_cgxnF7Al';
     const BUCKET = 'chromenote-media';
