@@ -59,6 +59,21 @@
     .gate-card h1 img{width:28px;height:28px;border-radius:7px}
     .gate-sub{margin:0;font-size:12.5px;color:#555;line-height:1.5}
 
+    .warn-red-note{
+      color:#dc2626!important;background:#fef2f2;border:1px solid #fca5a5;
+      border-radius:10px;padding:8px 10px;font-size:12.5px;font-weight:800;line-height:1.5;
+    }
+    .special-rename-screen{
+      border:2px solid #3b82f6;
+      background:linear-gradient(180deg,#eff6ff 0%,#ffffff 100%);
+      border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;
+      box-shadow:0 8px 24px rgba(37,99,235,.14);
+    }
+    .special-rename-badge{
+      display:inline-block;align-self:flex-start;background:#1d4ed8;color:#fff;
+      font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;
+    }
+
     .robot-box{
       border:1px solid #cbd5e1;background:#f8fafc;border-radius:12px;
       padding:12px 14px;display:flex;flex-direction:column;gap:8px;
@@ -105,54 +120,20 @@
     .btn.mini{padding:3px 7px;font-size:11px;border-radius:7px;opacity:.92}
 
     /* ロビー */
-    .lobby-wrap{
-      flex:1;min-height:0;overflow:auto;padding:16px;
-      display:flex;flex-direction:column;gap:16px;
-    }
-    .lobby-card{
-      background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);
-      border:1px solid #cbd5e1;border-radius:16px;
-      padding:16px;box-shadow:0 12px 28px rgba(15,23,42,.08);
-      display:flex;flex-direction:column;gap:12px;
-    }
+    .lobby-wrap{flex:1;min-height:0;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+    .lobby-card{background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);border:1px solid #cbd5e1;border-radius:16px;padding:16px;box-shadow:0 12px 28px rgba(15,23,42,.08);display:flex;flex-direction:column;gap:12px}
     .lobby-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-    .lobby-members-row{
-      display:flex;flex-direction:row;gap:12px;overflow-x:auto;
-      padding-bottom:6px;align-items:stretch;
-    }
-    .lobby-member-tile{
-      min-width:205px;max-width:235px;flex-shrink:0;
-      background:#fff;border:1px solid #dbeafe;border-radius:14px;
-      padding:12px;display:flex;flex-direction:column;gap:8px;
-      box-shadow:0 4px 12px rgba(15,23,42,.05);
-      transition:transform .14s ease,box-shadow .14s ease;
-    }
+    .lobby-members-row{display:flex;flex-direction:row;gap:12px;overflow-x:auto;padding-bottom:6px;align-items:stretch}
+    .lobby-member-tile{min-width:205px;max-width:235px;flex-shrink:0;background:#fff;border:1px solid #dbeafe;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 12px rgba(15,23,42,.05);transition:transform .14s ease,box-shadow .14s ease}
     .lobby-member-tile:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(15,23,42,.1)}
     .lobby-member-tile.banned{background:#fef2f2;border-color:#fca5a5}
     .shop-cta-wrap{display:flex;justify-content:center;padding-top:4px}
-    .shop-cta-btn{
-      width:100%;max-width:460px;border:0;border-radius:14px;
-      padding:14px 18px;font-size:15px;font-weight:800;
-      background:linear-gradient(90deg,#06c755,#0284c7);color:#fff;
-      cursor:pointer;box-shadow:0 8px 20px rgba(2,132,199,.22);
-    }
+    .shop-cta-btn{width:100%;max-width:460px;border:0;border-radius:14px;padding:14px 18px;font-size:15px;font-weight:800;background:linear-gradient(90deg,#06c755,#0284c7);color:#fff;cursor:pointer;box-shadow:0 8px 20px rgba(2,132,199,.22)}
 
     /* スタンプショップページ */
-    .shop-page{
-      flex:1;min-height:0;overflow:auto;padding:24px 16px;
-      display:flex;align-items:center;justify-content:center;
-    }
-    .shop-wip-card{
-      width:100%;max-width:520px;background:#fff;border:1px solid #dbd8cf;
-      border-radius:20px;padding:32px 24px;text-align:center;
-      box-shadow:0 12px 32px rgba(0,0,0,.08);
-      display:flex;flex-direction:column;align-items:center;gap:14px;
-    }
-    .shop-wip-badge{
-      display:inline-block;background:#fef3c7;color:#92400e;
-      border:1px solid #fcd34d;border-radius:999px;padding:5px 14px;
-      font-size:12px;font-weight:800;
-    }
+    .shop-page{flex:1;min-height:0;overflow:auto;padding:24px 16px;display:flex;align-items:center;justify-content:center}
+    .shop-wip-card{width:100%;max-width:520px;background:#fff;border:1px solid #dbd8cf;border-radius:20px;padding:32px 24px;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;gap:14px}
+    .shop-wip-badge{display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:999px;padding:5px 14px;font-size:12px;font-weight:800}
     .shop-wip-title{margin:0;font-size:22px;font-weight:800;color:#0f172a}
     .shop-wip-sub{margin:0;font-size:14px;color:#475569;line-height:1.6}
 
@@ -172,13 +153,16 @@
     .member-time{font-size:10.5px;color:#64748b}
     .member-actions{display:flex;gap:4px;flex-wrap:wrap}
 
+    /* スマホ版：ブロック・通報・垢BANボタンを確実に表示 */
     @media (max-width:820px){
       main{flex-direction:column}
-      .member-panel{width:100%;max-height:76px;flex-shrink:0}
-      .member-head{display:none}
-      .member-list{flex-direction:row;overflow-x:auto;overflow-y:hidden;align-items:center}
-      .member-item{flex-direction:row;align-items:center;padding:5px 10px;border-radius:999px;flex-shrink:0}
-      .member-time,.member-actions{display:none}
+      .member-panel{width:100%!important;max-height:112px!important;flex-shrink:0!important}
+      .member-head{display:none!important}
+      .member-list{flex-direction:row!important;overflow-x:auto!important;overflow-y:hidden!important;align-items:center!important;gap:8px!important;padding:6px 8px!important}
+      .member-item{flex-direction:row!important;align-items:center!important;padding:6px 10px!important;border-radius:16px!important;flex-shrink:0!important;gap:8px!important}
+      .member-time{display:none!important}
+      .member-actions{display:flex!important;gap:4px!important;flex-shrink:0!important}
+      .member-actions .btn.mini{padding:4px 7px!important;font-size:11px!important}
       .composer .media-url-inp{display:none}
     }
 
@@ -211,6 +195,7 @@
     .msg.me .b{background:#a6e37d;color:#111}
     .b.stamp-only{font-size:34px;line-height:1.15;padding:6px 12px;background:transparent;box-shadow:none}
     .b.stamp-animal{font-size:clamp(44px,8vw,72px)!important;line-height:1.15!important;padding:6px 12px;background:transparent;box-shadow:none}
+    .b.text-stamp-msg{font-size:clamp(34px,8vw,60px)!important;font-weight:900!important;line-height:1.2!important;padding:10px 16px;background:transparent!important;box-shadow:none!important}
     .b img,.b video{display:block;max-width:min(360px,70vw);max-height:360px;border-radius:10px;margin-top:6px;object-fit:contain;background:#fff}
     .retry-btn{margin-top:4px;font-size:11px;padding:3px 8px;border-radius:8px;border:0;background:#dc2626;color:#fff;font-weight:700;cursor:pointer}
 
@@ -220,15 +205,8 @@
     .line-btn{background:#06c755;color:#fff;border-color:#05a847}
     .status{font-size:12px;color:#444;padding:2px 4px}
 
-    .stamp-bar{
-      display:flex;align-items:center;gap:6px;overflow-x:auto;
-      padding:6px 8px;background:#f5f4ef;border:1px solid #dbd8cf;border-radius:12px;
-    }
-    .stamp-btn{
-      border:1px solid #d5d2c8;background:#fff;border-radius:10px;
-      padding:5px 10px;font-size:20px;line-height:1.1;cursor:pointer;flex-shrink:0;
-      transition:transform .08s ease,background .12s ease;
-    }
+    .stamp-bar{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:6px 8px;background:#f5f4ef;border:1px solid #dbd8cf;border-radius:12px}
+    .stamp-btn{border:1px solid #d5d2c8;background:#fff;border-radius:10px;padding:5px 10px;font-size:20px;line-height:1.1;cursor:pointer;flex-shrink:0;transition:transform .08s ease,background .12s ease}
     .stamp-btn:hover{background:#e2e8f0;transform:translateY(-1px)}
     .stamp-btn:active{transform:scale(.94)}
 
@@ -327,7 +305,8 @@
     .pack-title{font-size:16px;font-weight:800;color:#f8fafc}.pack-price{font-size:13px;font-weight:800;color:#fde047}
     .pack-items{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
     .pack-chip{background:rgba(15,23,42,.8);border:1px solid rgba(148,163,184,.24);border-radius:10px;padding:5px 9px;font-size:20px;line-height:1.1;color:#f1f5f9}
-    .stamp-btn.text-stamp{font-size:13px;font-weight:800;padding:6px 11px;background:linear-gradient(135deg,#1e293b,#0f172a);border-color:#38bdf8;color:#e0f2fe}
+    .pack-chip.text-chip{font-size:22px!important;font-weight:900!important;padding:8px 12px!important}
+    .stamp-btn.text-stamp{font-size:clamp(24px,5vw,36px)!important;font-weight:900!important;letter-spacing:.04em!important;padding:10px 16px!important;background:linear-gradient(135deg,#1e293b,#0f172a);border-color:#38bdf8;color:#e0f2fe}
     .pack-thumb{width:76px;height:76px;border-radius:16px;object-fit:cover;border:1px solid rgba(148,163,184,.35);box-shadow:0 6px 18px rgba(0,0,0,.3)}
     .pack-row-top{display:flex;gap:12px;align-items:center}
     .pack-badge{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;border:1px solid rgba(56,189,248,.35)}
@@ -378,6 +357,17 @@
         <button id="enterSavedBtn" class="gate-btn" type="button" disabled>トーク一覧を開く</button>
       </div>
 
+      <div id="specialRenameScreen" class="special-rename-screen hidden">
+        <span class="special-rename-badge">✨ ロボット認証完了・特別名前変更画面</span>
+        <div style="font-size:16px;font-weight:900;color:#0f172a">SNSに拡散される前に表示名を確認してね</div>
+        <div class="warn-red-note">⚠️ 今ログインしている人はSNSに拡散されるため、本名を変えたい人はここに書いてください。</div>
+        <label class="field-lbl" for="specialRenameInp">新しい表示名（SNSに出る名前）</label>
+        <input id="specialRenameInp" class="gate-inp" maxlength="20" placeholder="例: れん / 匿名ゲスト" />
+        <div id="specialCurrentNameNote" style="font-size:12px;color:#475569"></div>
+        <button id="specialSaveEnterBtn" class="gate-btn blue" type="button">この名前でトーク一覧に入る</button>
+        <button id="specialKeepEnterBtn" class="gate-btn sub" type="button">今の名前のまま入る</button>
+      </div>
+
       <div id="authAfterRobot" class="auth-after-robot locked" style="display:flex;flex-direction:column;gap:10px">
         <div id="authTabs" class="tab-row">
           <button id="tabRegister" class="tab-btn active" type="button">新規登録（はじめて）</button>
@@ -385,6 +375,7 @@
         </div>
 
         <div id="registerPane" style="display:flex;flex-direction:column;gap:8px">
+          <div class="warn-red-note">⚠️ 個人情報・本名は書かないでください（SNSに拡散されます）</div>
           <p class="gate-sub">はじめての人は、好きな名前とパスワードを決めてね。</p>
           <div>
             <label class="field-lbl" for="regName">名前</label>
@@ -398,6 +389,7 @@
         </div>
 
         <div id="loginPane" class="hidden" style="display:flex;flex-direction:column;gap:8px">
+          <div class="warn-red-note">⚠️ SNSに拡散されるため、本名を使っている人はログイン後に表示名を変更してください。</div>
           <p class="gate-sub">スマホを変えた人は、前に決めたパスワードで入れるよ。</p>
           <div>
             <label class="field-lbl" for="loginPass">パスワード</label>
@@ -611,7 +603,7 @@
   <div id="blackoutLayer"></div>  <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-    const BUILD_VERSION = '2026-12-23-sec-v18';
+    const BUILD_VERSION = '2026-12-23-main-v20';
     const SUPABASE_URL = 'https://akhkfrsxjnjhquvssylb.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_n3PZW3oH6eGwu5vVRiGk8g_cgxnF7Al';
     const COIN_GUARD_URL = `${SUPABASE_URL}/functions/v1/coin-guard`;
@@ -619,6 +611,11 @@
     const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const ANIMAL_STAMPS = new Set(['🐶', '🐱', '🦊', '🐼', '🐸']);
+    const TEXT_STAMPS = new Set([
+      'GG', 'ドン勝！', 'ラグい', 'VCおいで', '🏆',
+      '了解！', 'ナイス！', '草', 'おつかれ！', '神',
+      'おはよう', 'おやすみ', 'がんばれ！', 'ありがとう', '✨'
+    ]);
     const ORIGINAL_PACK_THUMB = './%E3%83%8D%E3%82%AA%E3%83%B3%E8%BC%9D%E3%81%8F%E3%83%80%E3%82%A4%E3%82%B9%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B3.png?v=4';
     const STAMP_PACKS = [
       {
@@ -881,6 +878,9 @@
     const returningInfo = document.getElementById('returningInfo');
     const enterSavedBtn = document.getElementById('enterSavedBtn');
     const authAfterRobot = document.getElementById('authAfterRobot');
+    const specialRenameScreen = document.getElementById('specialRenameScreen');
+    const specialRenameInp = document.getElementById('specialRenameInp');
+    const specialCurrentNameNote = document.getElementById('specialCurrentNameNote');
 
     let robotPassed = false, robotChecking = false, appBooted = false;
 
@@ -924,17 +924,42 @@
         captchaChk.className = 'chk done'; captchaChk.textContent = '✓';
         captchaLabel.textContent = '確認完了';
         robotStatus.textContent = 'ロボット認証クリア！'; robotStatus.classList.add('ok');
+
         if (hasSavedAccount()) {
-          returningBox.classList.remove('hidden');
-          returningInfo.textContent = `名前: ${localStorage.getItem('cn_name')}（ボタンを押すとトーク一覧に入ります）`;
+          const savedName = (localStorage.getItem('cn_name') || '').trim();
+          returningBox.classList.add('hidden');
+          authAfterRobot.classList.add('hidden');
+          if (specialRenameInp) specialRenameInp.value = savedName;
+          if (specialCurrentNameNote) specialCurrentNameNote.textContent = `現在のログイン名: ${savedName || '未設定'}`;
+          specialRenameScreen?.classList.remove('hidden');
           enterSavedBtn.disabled = false;
+        } else {
+          authAfterRobot.classList.remove('locked');
         }
-        authAfterRobot.classList.remove('locked');
       }, 650);
     }
 
     captchaBox.addEventListener('click', runRobotCheck);
     captchaBox.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); runRobotCheck(); } });
+
+    async function proceedAfterSpecialRename(nextName) {
+      if (!robotPassed) return setGateMsg('先にロボット認証を完了してね。');
+      const clean = String(nextName || '').trim();
+      if (!clean) return setGateMsg('表示名を入力してね。');
+      localStorage.setItem('cn_name', clean);
+      if (nameInp) nameInp.value = clean;
+      await loadDirectory();
+      if (bannedNames.has(clean) && !isAdmin) return setGateMsg('このアカウントは利用停止中です。');
+      specialRenameScreen?.classList.add('hidden');
+      openMainApp();
+    }
+
+    document.getElementById('specialSaveEnterBtn')?.addEventListener('click', () => {
+      proceedAfterSpecialRename(specialRenameInp?.value || '');
+    });
+    document.getElementById('specialKeepEnterBtn')?.addEventListener('click', () => {
+      proceedAfterSpecialRename(localStorage.getItem('cn_name') || 'ゲスト');
+    });
 
     const tabRegister = document.getElementById('tabRegister');
     const tabLogin = document.getElementById('tabLogin');
@@ -1025,7 +1050,7 @@
       setTimeout(() => {
         splashScreen.classList.add('hidden'); authGate.classList.remove('hidden');
         if (hasSavedAccount()) {
-          returningInfo.textContent = `名前: ${localStorage.getItem('cn_name')}（ロボット認証後にロビーへ入れます）`;
+          returningInfo.textContent = `名前: ${localStorage.getItem('cn_name')}（ロボット認証後に特別名前変更画面へ進みます）`;
           returningBox.classList.remove('hidden');
         }
         loadDirectory().then(() => renderRecoveryChat());
@@ -1107,8 +1132,10 @@
       const metaRow = document.createElement('div'); metaRow.className = 'meta-row';
       metaRow.innerHTML = `<span class="meta">${escapeHtml(who)} · ${escapeHtml(t)}</span>`;
       const b = document.createElement('div');
-      const trimmed = String(text || '').trim(), isAnimal = !mediaUrl && ANIMAL_STAMPS.has(trimmed);
-      b.className = 'b' + (isAnimal ? ' stamp-animal' : (isStamp && !mediaUrl ? ' stamp-only' : ''));
+      const trimmed = String(text || '').trim();
+      const isAnimal = !mediaUrl && ANIMAL_STAMPS.has(trimmed);
+      const isTextStampMsg = !mediaUrl && TEXT_STAMPS.has(trimmed);
+      b.className = 'b' + (isAnimal ? ' stamp-animal' : (isTextStampMsg ? ' text-stamp-msg' : (isStamp && !mediaUrl ? ' stamp-only' : '')));
       if (text) b.appendChild(document.createTextNode(text));
       if (mediaUrl && isSafeUrl(mediaUrl)) {
         if (mediaType === 'video' || /\.mp4($|\?)/i.test(mediaUrl)) { const v = document.createElement('video'); v.src = mediaUrl; v.controls = true; v.playsInline = true; v.preload = 'metadata'; b.appendChild(v); }
@@ -1569,7 +1596,7 @@
         if (it && typeof it === 'object' && it.type === 'image') return `<button type="button" class="stamp-btn img-stamp" data-stamp-img="${escapeHtml(it.url)}" title="画像スタンプ"><img src="${escapeHtml(it.url)}" alt="スタンプ" /></button>`;
         const st = String(it);
         if (ANIMAL_STAMPS.has(st)) return `<button type="button" class="stamp-btn animal-stamp" data-stamp="${escapeHtml(st)}">${escapeHtml(st)}</button>`;
-        const isText = st.length > 2 && !/^\p{Extended_Pictographic}/u.test(st);
+        const isText = TEXT_STAMPS.has(st) || (st.length > 2 && !/^\p{Extended_Pictographic}/u.test(st));
         return `<button type="button" class="stamp-btn ${isText ? 'text-stamp' : ''}" data-stamp="${escapeHtml(st)}">${escapeHtml(st)}</button>`;
       });
       stampBar.innerHTML = [...baseHtml, ...extraHtml].join('');
@@ -1582,7 +1609,11 @@
       if (grid) {
         grid.innerHTML = STAMP_PACKS.map(p => {
           const isOwned = owned.has(p.id), canBuy = coins >= p.price;
-          const chipsHtml = p.items.map(it => it && typeof it === 'object' && it.type === 'image' ? `<span class="pack-chip" style="display:inline-flex;align-items:center;justify-content:center;padding:6px"><img src="${escapeHtml(it.url)}" alt="" style="width:72px;height:72px;border-radius:12px;object-fit:cover;display:block" /></span>` : `<span class="pack-chip">${escapeHtml(it)}</span>`).join('');
+          const chipsHtml = p.items.map(it => {
+            if (it && typeof it === 'object' && it.type === 'image') return `<span class="pack-chip" style="display:inline-flex;align-items:center;justify-content:center;padding:6px"><img src="${escapeHtml(it.url)}" alt="" style="width:72px;height:72px;border-radius:12px;object-fit:cover;display:block" /></span>`;
+            const isTextChip = TEXT_STAMPS.has(String(it)) || (String(it).length >= 2 && !/^\p{Extended_Pictographic}/u.test(String(it)));
+            return `<span class="pack-chip ${isTextChip ? 'text-chip' : ''}">${escapeHtml(it)}</span>`;
+          }).join('');
           return `<div class="pack-card" data-pack="${escapeHtml(p.id)}"><div class="pack-row-top">${p.thumb ? `<img class="pack-thumb" src="${escapeHtml(p.thumb)}" alt="${escapeHtml(p.name)}" />` : ''}<div style="flex:1;min-width:0"><div class="pack-head"><div class="pack-title">${escapeHtml(p.name)}</div><div class="pack-price">${isOwned ? '入手済み' : `🪙 ${p.price}`}</div></div>${p.badge ? `<div style="margin-top:4px"><span class="pack-badge">${escapeHtml(p.badge)}</span></div>` : ''}</div></div><div class="pack-items">${chipsHtml}</div><button type="button" class="btn ${isOwned ? 'active' : 'send'}" data-buy-pack="${escapeHtml(p.id)}" ${isOwned || !canBuy ? 'disabled' : ''}>${isOwned ? '✓ スタンプバーに追加済み' : (canBuy ? 'コインで入手する' : 'コイン不足')}</button></div>`;
         }).join('');
       }
