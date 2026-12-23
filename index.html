@@ -393,7 +393,7 @@
       <!-- 一覧の下にスタンプショップボタン＋開催タイマー -->
       <div class="shop-cta-wrap" style="flex-direction:column;align-items:center;gap:8px">
         <button id="openShopBtn" class="shop-cta-btn" type="button">🛍️ スタンプショップ</button>
-        <div id="shopTimerLobby" style="font-size:14px;font-weight:800;color:#0f172a;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:8px 16px;box-shadow:0 2px 8px rgba(0,0,0,.06)">スタンプショップ開催まで 16時間10分00秒</div>
+        <div id="shopTimerLobby" style="font-size:14px;font-weight:800;color:#0f172a;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:8px 16px;box-shadow:0 2px 8px rgba(0,0,0,.06)">スタンプショップ開催まで 0時間30分00秒（延長中）</div>
       </div>
     </section>
 
@@ -403,7 +403,7 @@
         <span class="shop-wip-badge">開発中</span>
         <h2 class="shop-wip-title">スタンプショップ開発途中</h2>
         <p class="shop-wip-sub">次のアップデートでとうじょう</p>
-        <div id="shopTimerPage" style="font-size:16px;font-weight:800;color:#0284c7;background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:10px 18px">スタンプショップ開催まで 16時間10分00秒</div>
+        <div id="shopTimerPage" style="font-size:16px;font-weight:800;color:#0284c7;background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:10px 18px">スタンプショップ開催まで 0時間30分00秒（延長中）</div>
         <button id="backFromShopBtn" class="btn" type="button">← トーク一覧に戻る</button>
       </div>
     </section>
@@ -934,7 +934,7 @@
       renderedIds.clear();
       pendingEls.clear();
       showAppPage('chat');
-      syncHistory();
+      syncHistory(false);
     }
 
     function openDmWith(targetName) {
@@ -948,7 +948,7 @@
       renderedIds.clear();
       pendingEls.clear();
       showAppPage('chat');
-      syncHistory();
+      syncHistory(false);
     }
 
     document.getElementById('dmBackLobbyBtn').addEventListener('click', () => showAppPage('lobby'));
@@ -1143,9 +1143,9 @@
       timerInterval = setInterval(() => { left--; if (left <= 0) { clearInterval(timerInterval); timerBox.style.display = 'none'; } else timerBox.textContent = `⏱ 残り ${left}秒`; }, 1000);
     }
 
-    // スタンプショップ開催タイマー
-    const SHOP_TIMER_KEY = 'cn_shop_target_ms_v1';
-    const DEFAULT_SHOP_TARGET_MS = 1798009560000;
+    // スタンプショップ開催タイマー（30分延長版・延長中表示付き）
+    const SHOP_TIMER_KEY = 'cn_shop_target_ms_v2';
+    const DEFAULT_SHOP_TARGET_MS = 1798011900000; // 2026-12-23 16:45:00 JST（30分延長後）
     let shopTargetMs = Number(localStorage.getItem(SHOP_TIMER_KEY) || 0) || DEFAULT_SHOP_TARGET_MS;
     if (!localStorage.getItem(SHOP_TIMER_KEY)) {
       localStorage.setItem(SHOP_TIMER_KEY, String(shopTargetMs));
@@ -1170,7 +1170,7 @@
         const m = Math.floor((totalSec % 3600) / 60);
         const s = totalSec % 60;
         const pad = (n) => String(n).padStart(2, '0');
-        text = `スタンプショップ開催まで ${h}時間${pad(m)}分${pad(s)}秒`;
+        text = `スタンプショップ開催まで ${h}時間${pad(m)}分${pad(s)}秒（延長中）`;
       }
       const el1 = document.getElementById('shopTimerLobby');
       const el2 = document.getElementById('shopTimerPage');
