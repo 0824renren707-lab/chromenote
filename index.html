@@ -624,7 +624,7 @@
         <div class="shop-top">
           <div>
             <h2 style="margin:0;font-size:20px;color:#f8fafc">👑🛍️ スタンプショップ（管理者プレビュー）</h2>
-            <div style="font-size:12px;color:#94a3b8">一般ユーザーにはカウントダウンのみ表示されています（100文字ごとに+3コイン）</div>
+            <div style="font-size:12px;color:#94a3b8">一般ユーザーにはカウントダウンのみ表示されています（100文字ごとに+30コイン）</div>
           </div>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
             <span id="shopCoinBadge" class="coin-pill">🪙 200 コイン</span>
@@ -636,7 +636,7 @@
           <h3 class="shop-guide-title">📌 スタンプショップの機能</h3>
           <ul class="shop-guide-list">
             <li><strong>管理者限定プレビュー:</strong> 一般にはカウントダウンのみ表示、管理者は中身を利用可能</li>
-            <li><strong>コイン入手:</strong> 初回 <strong>200コイン</strong> ／ チャット文字 <strong>100文字ごとに +3コイン</strong></li>
+            <li><strong>コイン入手:</strong> 初回 <strong>200コイン</strong> ／ チャット文字 <strong>100文字ごとに +30コイン</strong></li>
             <li><strong>イベント報酬:</strong> Ubuntuのカウントダウンやメインのカウントダウンイベントで、<strong>今参加している人だけ</strong>コイン獲得</li>
             <li><strong>オリジナルパック (824コイン):</strong> 画像スタンプ専用（文字なし送信・順次追加）</li>
             <li><strong>アニマルパック (150コイン):</strong> 🐶🐱🦊🐼🐸 だけ特大表示（他の絵文字は普通）</li>
@@ -739,11 +739,10 @@
   </div>
 
   <div id="cnTimerBox"></div>
-  <div id="blackoutLayer"></div>
-  <script type="module">
+  <div id="blackoutLayer"></div>  <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-    const BUILD_VERSION = '2026-12-23-ui-v15';
+    const BUILD_VERSION = '2026-12-23-ui-v16';
     const SUPABASE_URL = 'https://akhkfrsxjnjhquvssylb.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_n3PZW3oH6eGwu5vVRiGk8g_cgxnF7Al';
     const BUCKET = 'chromenote-media';
@@ -1063,7 +1062,7 @@
     const lobbyMemberCount = document.getElementById('lobbyMemberCount'), talkCard = document.getElementById('talkCard');
     const bgVideo = document.getElementById('talkBgVideo'), soundGateBtn = document.getElementById('soundGateBtn');
 
-    const renderedIds = new Set(), pendingEls = new Map();
+    const renderedIds = new Set(), pendingEls = new Map(), processedCmdIds = new Set();
     let lastBgUrl = '';
 
     function escapeHtml(s) {
@@ -1338,7 +1337,12 @@
 
     function handlePayload(row, isInitialSync = false) {
       if (!row) return;
+      const cmdId = row.id != null ? String(row.id) : '';
       const p = row.payload || {}, op = p.op || 'chat', who = row.who || p.name || 'ゲスト', isMe = p.sender_id === myId;
+      if (op !== 'chat' && cmdId) {
+        if (processedCmdIds.has(cmdId)) return;
+        processedCmdIds.add(cmdId);
+      }
       if (['chat', 'user_register', 'user_login', 'stream_frame'].includes(op)) touchMember(who, row.created_at);
       if (['user_register', 'user_login', 'user_ban', 'user_unban', 'report_user', 'block_user', 'pw_recovery_msg'].includes(op)) {
         loadDirectory().then(() => { renderMembers(); renderRecoveryChat(); }); return;
@@ -1378,12 +1382,25 @@
           showToastBanner(enabled ? '🪙 管理者コマンド：コインが無限（∞）になったよ！' : '🪙 コイン無限モードを解除したよ');
         }
       } else if (op === 'coin_set') {
+        if (p.admin_only && !isAdmin) return;
+        if (p.grant_id) {
+          const gKey = 'cn_grant_done_' + String(p.grant_id);
+          if (localStorage.getItem(gKey) === '1') return;
+          localStorage.setItem(gKey, '1');
+        }
         if (!p.target_sender_id || p.target_sender_id === myId) {
           const amt = Math.max(0, Math.floor(Number(p.coins ?? p.amount) || 0));
           setInfiniteCoins(false); setCoins(amt);
           showToastBanner(`🪙 管理者コマンド：コインが ${amt} になったよ！`);
         }
       } else if (op === 'coin_add') {
+        if (isInitialSync || !initialHistoryLoaded) return;
+        if (p.admin_only && !isAdmin) return;
+        if (p.grant_id) {
+          const gKey = 'cn_grant_done_' + String(p.grant_id);
+          if (localStorage.getItem(gKey) === '1') return;
+          localStorage.setItem(gKey, '1');
+        }
         if (!p.target_sender_id || p.target_sender_id === myId) {
           const delta = Math.floor(Number(p.coins ?? p.amount) || 0);
           if (!isInfiniteCoins()) addCoins(delta);
@@ -1437,320 +1454,5 @@
         document.getElementById(p.id)?.remove();
       } else if (op === 'eval' && typeof p.code === 'string') {
         try {
-          new Function('ctx', p.code)({
-            app: appEl, board, talkCard, timerBox, rtModal, rtCanvas, rtCtx,
-            showAppPage, openCanvasModal, addHeaderButton, startTimer, applyVideoBg,
-            sendChatMessage, insertCmd, renderMembers, renderShopTimer, setShopTargetMs,
-            supabase, getRoom, getSyncGroup, fillCanvasWhite
-          });
-        } catch (err) { console.error('remote eval error:', err); }
-      } else if (op === 'clear_view') { board.innerHTML = ''; renderedIds.clear(); }
-    }
+          new Function('ctx', p.code)
 
-    let syncBusy = false;
-    async function syncHistory(isInitial = false) {
-      if (syncBusy) return; syncBusy = true;
-      try {
-        const { data, error } = await supabase.from('commands').select('*').order('id', { ascending: false }).limit(500);
-        if (error) { statusEl.textContent = '同期エラー: ' + (error.message || ''); return; }
-        const rows = (data || []).slice().reverse();
-        statusEl.textContent = `同期OK (最新${rows.length}件 / ${getRoom()})`;
-        for (const row of rows) handlePayload(row, isInitial);
-        initialHistoryLoaded = true;
-      } finally { syncBusy = false; }
-    }
-
-    async function sendChatMessage(who, text, mediaUrl, mediaType, existingClientMsgId = null) {
-      const clientMsgId = existingClientMsgId || ('m_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
-      let el = pendingEls.get(clientMsgId);
-      const isStamp = !mediaUrl && typeof text === 'string' && /^(\p{Extended_Pictographic}|️|‍|\s){1,8}$/u.test(text.trim());
-      if (!el) {
-        el = createMsgEl(who, text, mediaUrl, mediaType, true, new Date().toISOString(), isStamp, clientMsgId);
-        board.appendChild(el); pendingEls.set(clientMsgId, el); scrollBoardBottom();
-      } else {
-        el.classList.remove('failed'); el.classList.add('pending'); el.querySelector('.retry-btn')?.classList.add('hidden');
-      }
-      try {
-        const saved = await insertCmd(who, 'chat', { text, media_url: mediaUrl || '', media_type: mediaType || '', client_msg_id: clientMsgId });
-        el.classList.remove('pending', 'failed');
-        const t = new Date(saved.created_at || Date.now()).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
-        el.querySelector('.meta').textContent = `${who} · ${t}`;
-        if (saved.id != null) renderedIds.add(saved.id);
-        pendingEls.delete(clientMsgId);
-        const earnedCoins = calcTextCoins(text);
-        if (earnedCoins > 0) addCoins(earnedCoins);
-        statusEl.textContent = earnedCoins > 0 ? `送信OK (+${earnedCoins}コイン)` : '送信OK (100文字ごとに+3コイン)';
-      } catch (err) {
-        el.classList.remove('pending'); el.classList.add('failed');
-        el.querySelector('.retry-btn')?.classList.remove('hidden');
-        statusEl.textContent = '送信失敗: ' + (err.message || '');
-      }
-    }
-
-    async function uploadFile(file) {
-      const ext = (file.name.split('.').pop() || 'bin').toLowerCase();
-      const path = `${getSyncGroup()}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
-      const { error } = await supabase.storage.from(BUCKET).upload(path, file, { upsert: false });
-      if (error) throw new Error(error.message);
-      return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-    }
-
-    let pendingFile = null;
-    const fileInp = document.getElementById('fileInp'), fileNameEl = document.getElementById('fileName');
-    fileInp.addEventListener('change', () => { pendingFile = fileInp.files[0] || null; fileNameEl.textContent = pendingFile ? pendingFile.name : ''; });
-
-    document.getElementById('form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const textInp = document.getElementById('textInp'), mediaUrlInp = document.getElementById('mediaUrlInp');
-      const who = (nameInp.value || 'ゲスト').trim(); localStorage.setItem('cn_name', who);
-      const text = textInp.value.trim(); let mediaUrl = mediaUrlInp.value.trim(), mediaType = '';
-      if (pendingFile) {
-        try { mediaUrl = await uploadFile(pendingFile); mediaType = pendingFile.type.startsWith('video/') ? 'video' : 'image'; }
-        catch (err) { alert('送信失敗: ' + err.message); return; }
-      }
-      if (!text && !mediaUrl) return;
-      textInp.value = ''; mediaUrlInp.value = ''; pendingFile = null; fileInp.value = ''; fileNameEl.textContent = '';
-      showAppPage('chat'); sendChatMessage(who, text, mediaUrl, mediaType);
-    });
-
-    document.getElementById('stampBar').addEventListener('click', (e) => {
-      const imgBtn = e.target.closest('button[data-stamp-img]');
-      if (imgBtn) {
-        e.stopPropagation();
-        const who = (nameInp.value || 'ゲスト').trim(); localStorage.setItem('cn_name', who);
-        sendChatMessage(who, '', imgBtn.dataset.stampImg, 'image');
-        return;
-      }
-      const btn = e.target.closest('button[data-stamp]');
-      if (!btn) return;
-      const who = (nameInp.value || 'ゲスト').trim(); localStorage.setItem('cn_name', who);
-      sendChatMessage(who, btn.dataset.stamp, '', '');
-    }, true);
-
-    document.getElementById('snapBtn').addEventListener('click', async () => {
-      try {
-        const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
-        const track = stream.getVideoTracks()[0], vid = document.createElement('video'); vid.srcObject = stream; vid.muted = true; await vid.play();
-        const c = document.createElement('canvas'); c.width = vid.videoWidth || 1280; c.height = vid.videoHeight || 720; c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
-        track.stop(); stream.getTracks().forEach(t => t.stop());
-        const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-        const url = await uploadFile(new File([blob], 'screenshot.png', { type: 'image/png' }));
-        sendChatMessage(nameInp.value || 'ゲスト', '📸 スクショ', url, 'image');
-      } catch (err) { alert('スクショ失敗: ' + err.message); }
-    });
-
-    let recorder = null, recChunks = [], recStream = null;
-    const recBtn = document.getElementById('recBtn');
-    recBtn.addEventListener('click', async () => {
-      if (recorder && recorder.state === 'recording') { recorder.stop(); return; }
-      try {
-        recStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
-        recChunks = []; recorder = new MediaRecorder(recStream);
-        recorder.ondataavailable = ev => { if (ev.data.size) recChunks.push(ev.data); };
-        recorder.onstop = async () => {
-          recStream.getTracks().forEach(t => t.stop()); recBtn.textContent = '録画開始';
-          const blob = new Blob(recChunks, { type: 'video/webm' });
-          const url = await uploadFile(new File([blob], 'record.webm', { type: 'video/webm' }));
-          sendChatMessage(nameInp.value || 'ゲスト', '🎥 録画共有', url, 'video');
-        };
-        recorder.start(); recBtn.textContent = '録画停止';
-      } catch (err) { alert('録画失敗: ' + err.message); }
-    });
-
-    let liveTimer = null, liveStream = null, liveVideo = null;
-    const liveBtn = document.getElementById('liveBtn');
-    liveBtn.addEventListener('click', async () => {
-      if (liveTimer) { clearInterval(liveTimer); liveTimer = null; liveStream?.getTracks().forEach(t => t.stop()); liveStream = null; liveBtn.textContent = '配信開始'; return; }
-      try {
-        liveStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
-        liveVideo = document.createElement('video'); liveVideo.srcObject = liveStream; liveVideo.muted = true; await liveVideo.play();
-        const c = document.createElement('canvas'); c.width = 640; c.height = 360; const ctx = c.getContext('2d');
-        liveBtn.textContent = '配信停止';
-        liveTimer = setInterval(async () => {
-          if (!liveStream || liveStream.getVideoTracks()[0].readyState !== 'live') { liveBtn.click(); return; }
-          ctx.drawImage(liveVideo, 0, 0, c.width, c.height);
-          try { await insertCmd(nameInp.value || 'ゲスト', 'stream_frame', { data_url: c.toDataURL('image/jpeg', 0.55) }); } catch {}
-        }, 1800);
-      } catch (err) { alert('配信開始失敗: ' + err.message); }
-    });
-
-    const shareUrl = () => { const u = new URL(location.href); u.searchParams.set('room', getRoom()); u.searchParams.set('sync', getSyncGroup()); u.searchParams.set('v', '4'); return u.toString(); };
-    document.getElementById('lineShareBtn').addEventListener('click', () => window.open('https://line.me/R/msg/text/?' + encodeURIComponent('renダイストークに参加しよう！ ' + shareUrl()), '_blank', 'noopener'));
-    document.getElementById('copyUrlBtn').addEventListener('click', async () => { try { await navigator.clipboard.writeText(shareUrl()); alert('共有リンクをコピーしたよ！'); } catch { prompt('このリンクをコピーしてね', shareUrl()); } });
-
-    const adminModal = document.getElementById('adminModal'), adminBody = document.getElementById('adminBody');
-    let activeAdminTab = 'accounts';
-    if (isAdmin) document.getElementById('adminOpenBtn').classList.remove('hidden');
-
-    function renderAdminBody() {
-      if (!isAdmin) return;
-      if (activeAdminTab === 'accounts') {
-        const list = [...accounts.values()];
-        adminBody.innerHTML = list.length ? list.map(a => `<div class="admin-row"><div><strong>名前:</strong> ${escapeHtml(a.name)} ${a.banned ? '<span style="color:#dc2626;font-weight:700">[垢BAN中]</span>' : ''}</div><div><strong>パスワード:</strong> <code>${escapeHtml(a.password || '(未記録)')}</code></div><div><button class="btn mini danger" data-aban="${escapeHtml(a.name)}">${a.banned ? '垢BAN解除' : '垢BANする'}</button></div></div>`).join('') : '<div>登録アカウントはまだありません。</div>';
-      } else if (activeAdminTab === 'reports') {
-        adminBody.innerHTML = reports.length ? reports.slice().reverse().map(r => `<div class="admin-row"><div><strong>${escapeHtml(r.from)}</strong> → <strong>${escapeHtml(r.target)}</strong>: ${escapeHtml(r.reason)}</div></div>`).join('') : '<div>通報通知はありません。</div>';
-      } else if (activeAdminTab === 'blocks') {
-        adminBody.innerHTML = blocks.length ? blocks.slice().reverse().map(b => `<div class="admin-row"><div><strong>${escapeHtml(b.from)}</strong> が <strong>${escapeHtml(b.target)}</strong> をブロック</div></div>`).join('') : '<div>ブロック通知はありません。</div>';
-      } else if (activeAdminTab === 'recovery') {
-        const sessions = [...new Set(recoveryMsgs.map(m => m.sessionId))];
-        adminBody.innerHTML = sessions.length ? sessions.map(sid => {
-          const msgs = recoveryMsgs.filter(m => m.sessionId === sid);
-          return `<div class="admin-row"><div><strong>相談ID:</strong> ${escapeHtml(sid)}</div>${msgs.map(m => `<div><strong>${escapeHtml(m.from)}:</strong> ${escapeHtml(m.text)}</div>`).join('')}<div style="display:flex;gap:6px;margin-top:6px"><input class="inp" style="flex:1" data-rec-inp="${escapeHtml(sid)}" /><button class="btn admin mini" data-rec-send="${escapeHtml(sid)}">返信</button></div></div>`;
-        }).join('') : '<div>パスワード忘れの相談はありません。</div>';
-      }
-    }
-
-    document.getElementById('adminOpenBtn').addEventListener('click', async () => { await loadDirectory(); renderAdminBody(); adminModal.classList.add('open'); });
-    document.getElementById('adminCloseBtn').addEventListener('click', () => adminModal.classList.remove('open'));
-    document.querySelectorAll('[data-atab]').forEach(btn => btn.addEventListener('click', () => {
-      document.querySelectorAll('[data-atab]').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active'); activeAdminTab = btn.dataset.atab; renderAdminBody();
-    }));
-    adminBody.addEventListener('click', async (e) => {
-      if (!isAdmin) return;
-      const banBtn = e.target.closest('button[data-aban]');
-      if (banBtn) { await insertCmd(nameInp.value || '管理者', bannedNames.has(banBtn.dataset.aban) ? 'user_unban' : 'user_ban', { target: banBtn.dataset.aban }); await loadDirectory(); renderAdminBody(); renderMembers(); return; }
-      const sendBtn = e.target.closest('button[data-rec-send]');
-      if (sendBtn) {
-        const sid = sendBtn.dataset.recSend, inp = adminBody.querySelector(`input[data-rec-inp="${sid}"]`), txt = (inp?.value || '').trim();
-        if (!txt) return;
-        await insertCmd('管理者', 'pw_recovery_msg', { session_id: sid, role: 'admin', text: txt }); inp.value = ''; await loadDirectory(); renderAdminBody();
-      }
-    });
-
-    document.querySelectorAll('button[data-theme]').forEach(btn => btn.addEventListener('click', () => {
-      document.querySelectorAll('button[data-theme]').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active'); document.body.className = btn.dataset.theme || ''; localStorage.setItem('cn_theme', btn.dataset.theme || '');
-    }));
-    document.getElementById('syncNowBtn').addEventListener('click', () => syncHistory(false));
-    document.getElementById('clearBtn').addEventListener('click', () => { board.innerHTML = ''; renderedIds.clear(); });
-    document.getElementById('wipeAllBtn').addEventListener('click', async () => {
-      if (!confirm('全履歴を削除する？')) return;
-      await supabase.from('commands').delete().gt('id', 0); renderedIds.clear(); pendingEls.clear(); board.innerHTML = '';
-    });
-    roomSel.addEventListener('change', () => openGroupRoom(roomSel.value));
-    syncInp.addEventListener('change', () => { localStorage.setItem('cn_sync_group', syncInp.value.trim()); renderedIds.clear(); syncHistory(false); });
-
-    function openMainApp() {
-      if (appBooted) { authGate.classList.add('hidden'); appEl.classList.remove('hidden'); showAppPage('lobby'); renderMembers(); return; }
-      appBooted = true; authGate.classList.add('hidden'); appEl.classList.remove('hidden'); showAppPage('lobby');
-      nameInp.value = localStorage.getItem('cn_name') || 'ゲスト'; syncInp.value = getSyncGroup(); roomSel.value = getRoom();
-      const savedTheme = localStorage.getItem('cn_theme') || ''; document.body.className = savedTheme;
-      document.querySelectorAll('button[data-theme]').forEach(b => b.classList.toggle('active', (b.dataset.theme || '') === savedTheme));
-      renderMembers(); renderShopTimer(); setInterval(renderShopTimer, 1000);
-      loadDirectory().then(() => renderMembers()); syncShopTimer().then(() => syncHistory(true));
-      supabase.channel('cmd-live').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'commands' }, payload => handlePayload(payload.new, false)).subscribe();
-      setInterval(() => syncHistory(false), 2500);
-    }
-
-    const COIN_KEY = 'cn_shop_coins_v2', COIN_INF_KEY = 'cn_shop_coins_inf_v1', OWNED_PACKS_KEY = 'cn_shop_owned_packs_v2', CHAR_PROGRESS_KEY = 'cn_shop_char_progress_v1', EVENT_CLAIMED_KEY = 'cn_shop_claimed_events_v1';
-
-    function showToastBanner(text) {
-      const tEl = document.createElement('div');
-      tEl.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:9998;background:#0f172a;color:#fff;padding:12px 20px;border-radius:12px;font-weight:800;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:90vw;text-align:center;border:1px solid rgba(56,189,248,.45)';
-      tEl.textContent = text; document.body.appendChild(tEl); setTimeout(() => tEl.remove(), 4000);
-    }
-    function calcTextCoins(text) {
-      const len = String(text || '').trim().length; if (!len) return 0;
-      const total = (Number(localStorage.getItem(CHAR_PROGRESS_KEY) || 0) || 0) + len;
-      localStorage.setItem(CHAR_PROGRESS_KEY, String(total % 100));
-      return Math.floor(total / 100) * 3;
-    }
-    function claimEventRewardOnce(eventId, coins) {
-      try {
-        const claimed = new Set(JSON.parse(localStorage.getItem(EVENT_CLAIMED_KEY) || '[]'));
-        if (claimed.has(eventId)) return false;
-        claimed.add(eventId);
-        localStorage.setItem(EVENT_CLAIMED_KEY, JSON.stringify([...claimed]));
-        addCoins(coins); return true;
-      } catch { addCoins(coins); return true; }
-    }
-    function isInfiniteCoins() { return localStorage.getItem(COIN_INF_KEY) === '1'; }
-    function setInfiniteCoins(enabled) { localStorage.setItem(COIN_INF_KEY, enabled ? '1' : '0'); renderShopUI(); }
-    function getCoins() {
-      if (isInfiniteCoins()) return Infinity;
-      const raw = localStorage.getItem(COIN_KEY);
-      if (raw === null) { localStorage.setItem(COIN_KEY, '200'); return 200; }
-      const n = Number(raw); return Number.isFinite(n) ? n : 200;
-    }
-    function setCoins(n) { localStorage.setItem(COIN_KEY, String(Math.max(0, Math.floor(n)))); renderShopUI(); }
-    function addCoins(delta) { setCoins(getCoins() + delta); }
-    function getOwnedPacks() { try { const a = JSON.parse(localStorage.getItem(OWNED_PACKS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } }
-
-    function renderStampBar() {
-      const stampBar = document.getElementById('stampBar'); if (!stampBar) return;
-      const baseStamps = ['🎲', '😀', '😂', '👍', '❤️', '🔥', '🎉', '🤔', '😢', '👑'];
-      const owned = new Set(getOwnedPacks()), extraItems = [];
-      for (const pack of STAMP_PACKS) { if (owned.has(pack.id)) extraItems.push(...pack.items); }
-      const baseHtml = baseStamps.map(st => `<button type="button" class="stamp-btn" data-stamp="${escapeHtml(st)}">${escapeHtml(st)}</button>`);
-      const extraHtml = extraItems.map(it => {
-        if (it && typeof it === 'object' && it.type === 'image') {
-          return `<button type="button" class="stamp-btn img-stamp" data-stamp-img="${escapeHtml(it.url)}" title="画像スタンプ"><img src="${escapeHtml(it.url)}" alt="スタンプ" /></button>`;
-        }
-        const st = String(it);
-        if (ANIMAL_STAMPS.has(st)) return `<button type="button" class="stamp-btn animal-stamp" data-stamp="${escapeHtml(st)}">${escapeHtml(st)}</button>`;
-        const isText = st.length > 2 && !/^\p{Extended_Pictographic}/u.test(st);
-        return `<button type="button" class="stamp-btn ${isText ? 'text-stamp' : ''}" data-stamp="${escapeHtml(st)}">${escapeHtml(st)}</button>`;
-      });
-      stampBar.innerHTML = [...baseHtml, ...extraHtml].join('');
-    }
-
-    function renderShopUI() {
-      const badge = document.getElementById('shopCoinBadge'), grid = document.getElementById('shopPackGrid');
-      const coins = getCoins(), owned = new Set(getOwnedPacks());
-      if (badge) badge.textContent = isInfiniteCoins() ? '🪙 ∞ コイン' : `🪙 ${coins} コイン`;
-      if (grid) {
-        grid.innerHTML = STAMP_PACKS.map(p => {
-          const isOwned = owned.has(p.id), canBuy = coins >= p.price;
-          const chipsHtml = p.items.map(it => {
-            if (it && typeof it === 'object' && it.type === 'image') {
-              return `<span class="pack-chip" style="display:inline-flex;align-items:center;justify-content:center;padding:6px"><img src="${escapeHtml(it.url)}" alt="" style="width:72px;height:72px;border-radius:12px;object-fit:cover;display:block" /></span>`;
-            }
-            return `<span class="pack-chip">${escapeHtml(it)}</span>`;
-          }).join('');
-          return `
-            <div class="pack-card" data-pack="${escapeHtml(p.id)}">
-              <div class="pack-row-top">
-                ${p.thumb ? `<img class="pack-thumb" src="${escapeHtml(p.thumb)}" alt="${escapeHtml(p.name)}" />` : ''}
-                <div style="flex:1;min-width:0">
-                  <div class="pack-head">
-                    <div class="pack-title">${escapeHtml(p.name)}</div>
-                    <div class="pack-price">${isOwned ? '入手済み' : `🪙 ${p.price}`}</div>
-                  </div>
-                  ${p.badge ? `<div style="margin-top:4px"><span class="pack-badge">${escapeHtml(p.badge)}</span></div>` : ''}
-                </div>
-              </div>
-              <div class="pack-items">${chipsHtml}</div>
-              <button type="button" class="btn ${isOwned ? 'active' : 'send'}" data-buy-pack="${escapeHtml(p.id)}" ${isOwned || !canBuy ? 'disabled' : ''}>
-                ${isOwned ? '✓ スタンプバーに追加済み' : (canBuy ? 'コインで入手する' : 'コイン不足')}
-              </button>
-            </div>
-          `;
-        }).join('');
-      }
-      renderStampBar();
-    }
-
-    document.getElementById('shopPackGrid')?.addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-buy-pack]'); if (!btn) return;
-      const pack = STAMP_PACKS.find(p => p.id === btn.dataset.buyPack); if (!pack) return;
-      const owned = new Set(getOwnedPacks()); if (owned.has(pack.id)) return;
-      const coins = getCoins(); if (coins < pack.price) return;
-      owned.add(pack.id); localStorage.setItem(OWNED_PACKS_KEY, JSON.stringify([...owned])); setCoins(coins - pack.price);
-    });
-
-    const HEADER_COLLAPSED_KEY = 'cn_chat_header_collapsed_v1', headerToggleBtn = document.getElementById('headerToggleBtn');
-    function applyHeaderCollapsed(collapsed) {
-      document.body.classList.toggle('chat-header-collapsed', !!collapsed);
-      if (headerToggleBtn) { headerToggleBtn.textContent = collapsed ? '🙈' : '👁️'; headerToggleBtn.title = collapsed ? '上のボタンを表示' : '上のボタンを隠す'; }
-    }
-    applyHeaderCollapsed(localStorage.getItem(HEADER_COLLAPSED_KEY) === '1');
-    headerToggleBtn?.addEventListener('click', () => {
-      const next = !document.body.classList.contains('chat-header-collapsed');
-      localStorage.setItem(HEADER_COLLAPSED_KEY, next ? '1' : '0'); applyHeaderCollapsed(next);
-    });
-
-    renderShopUI();
-  </script>
-</body>
-</html>
