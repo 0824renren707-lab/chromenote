@@ -259,6 +259,121 @@
     body.theme-paper .board{background:#d9cbb8}
     body.theme-paper .b{background:#FBF7EF;color:#2c241b;border:1px solid #c7b8a3}
     body.theme-paper .msg.me .b{background:#e7dfc8;color:#2c241b}
+
+    /* モダン＆おしゃれUI刷新（v4） */
+    :root{
+      --bg-grad:radial-gradient(circle at 12% 15%, rgba(56,189,248,.22), transparent 42%),
+                radial-gradient(circle at 88% 12%, rgba(168,85,247,.22), transparent 45%),
+                linear-gradient(160deg,#0b1120 0%,#111827 55%,#0f172a 100%);
+      --glass:rgba(15,23,42,.74);
+      --glass-border:rgba(148,163,184,.22);
+    }
+    html,body{background:var(--bg-grad);color:#f8fafc}
+    .app{max-width:1360px}
+    header{
+      background:rgba(15,23,42,.82);
+      backdrop-filter:blur(16px);
+      -webkit-backdrop-filter:blur(16px);
+      border-bottom:1px solid var(--glass-border);
+      color:#f8fafc;
+      padding:10px 16px;
+    }
+    header strong{
+      font-size:15px;letter-spacing:.03em;
+      background:linear-gradient(90deg,#38bdf8,#c084fc,#34d399);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    }
+    .inp,.sel{
+      background:rgba(30,41,59,.85);color:#f8fafc;
+      border:1px solid rgba(148,163,184,.3);border-radius:10px;
+    }
+    .btn{
+      background:rgba(30,41,59,.85);color:#e2e8f0;
+      border:1px solid rgba(148,163,184,.28);border-radius:11px;
+      transition:transform .12s ease,box-shadow .15s ease,background .15s ease;
+    }
+    .btn:hover{transform:translateY(-1px);background:rgba(51,65,85,.95);box-shadow:0 4px 12px rgba(0,0,0,.25)}
+    .btn.active{
+      background:linear-gradient(135deg,#2563eb,#7c3aed);
+      color:#fff;border-color:transparent;outline:none;
+      box-shadow:0 4px 16px rgba(99,102,241,.45);
+    }
+    .status{color:#94a3b8}
+
+    .lobby-wrap{padding:22px;gap:20px}
+    .lobby-card{
+      background:rgba(15,23,42,.72);
+      backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+      border:1px solid rgba(148,163,184,.22);border-radius:22px;
+      padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.35);
+    }
+    .lobby-card h2{color:#f8fafc}
+    .lobby-card .lobby-head > div > div{color:#94a3b8!important}
+    #lobbyMemberCount{
+      background:rgba(56,189,248,.16);color:#7dd3fc!important;
+      border:1px solid rgba(56,189,248,.35);padding:5px 12px;border-radius:999px;
+    }
+    .lobby-members-row{gap:14px;padding:4px 2px 10px}
+    .lobby-member-tile{
+      min-width:225px;max-width:255px;
+      background:linear-gradient(165deg,rgba(30,41,59,.92),rgba(15,23,42,.92));
+      border:1px solid rgba(148,163,184,.24);border-radius:18px;
+      padding:16px;gap:12px;
+      box-shadow:0 10px 26px rgba(0,0,0,.28);
+    }
+    .lobby-member-tile:hover{
+      transform:translateY(-4px);
+      border-color:rgba(56,189,248,.6);
+      box-shadow:0 16px 34px rgba(2,132,199,.25);
+    }
+    .member-avatar{
+      width:40px;height:40px;
+      background:linear-gradient(135deg,#06c755,#0ea5e9);
+      box-shadow:0 4px 14px rgba(14,165,233,.35);
+    }
+    .member-name{color:#f8fafc;font-size:14px}
+    .member-time{color:#94a3b8}
+    .lobby-member-tile .btn.send{
+      background:linear-gradient(90deg,#10b981,#06b6d4);
+      border:0;color:#06202a;font-weight:800;padding:8px 12px;border-radius:11px;
+    }
+
+    .shop-cta-wrap{gap:12px!important}
+    .shop-cta-btn{
+      max-width:500px;padding:16px 24px;border-radius:18px;font-size:16px;
+      background:linear-gradient(135deg,#06c755 0%,#0ea5e9 55%,#8b5cf6 100%);
+      box-shadow:0 14px 32px rgba(14,165,233,.35);
+      letter-spacing:.03em;
+    }
+    .shop-cta-btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+    #shopTimerLobby,#shopTimerPage{
+      background:rgba(15,23,42,.82)!important;
+      color:#e0f2fe!important;
+      border:1px solid rgba(56,189,248,.4)!important;
+      border-radius:999px!important;
+      padding:9px 20px!important;
+      box-shadow:0 8px 24px rgba(0,0,0,.28)!important;
+    }
+    .shop-wip-card{
+      background:rgba(15,23,42,.85);backdrop-filter:blur(16px);
+      border:1px solid rgba(148,163,184,.25);color:#f8fafc;
+    }
+    .shop-wip-title{color:#f8fafc}
+    .shop-wip-sub{color:#cbd5e1}
+
+    .member-panel,.card{
+      background:rgba(15,23,42,.78);backdrop-filter:blur(14px);
+      border-color:rgba(148,163,184,.22);color:#f8fafc;
+    }
+    .member-head{background:rgba(30,41,59,.7);border-bottom-color:rgba(148,163,184,.2)}
+    .member-item{background:rgba(30,41,59,.65);border-color:rgba(148,163,184,.18)}
+    #dmHeader{
+      background:linear-gradient(90deg,rgba(37,99,235,.22),rgba(124,58,237,.22))!important;
+      border-color:rgba(129,140,248,.35)!important;color:#f8fafc!important;
+    }
+    .board{background:linear-gradient(180deg,#1e293b 0%,#0f172a 100%);border:1px solid rgba(148,163,184,.16)}
+    .stamp-bar{background:rgba(15,23,42,.78);border-color:rgba(148,163,184,.22)}
+    .stamp-btn{background:rgba(30,41,59,.9);border-color:rgba(148,163,184,.25);color:#fff}
   </style>
 </head>
 <body>
@@ -511,7 +626,7 @@
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-    const BUILD_VERSION = '2026-12-23-ui-v3';
+    const BUILD_VERSION = '2026-12-23-ui-v4';
     const SUPABASE_URL = 'https://akhkfrsxjnjhquvssylb.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_n3PZW3oH6eGwu5vVRiGk8g_cgxnF7Al';
     const BUCKET = 'chromenote-media';
@@ -1171,11 +1286,12 @@
       timerInterval = setInterval(() => { left--; if (left <= 0) { clearInterval(timerInterval); timerBox.style.display = 'none'; } else timerBox.textContent = `⏱ 残り ${left}秒`; }, 1000);
     }
 
-    // スタンプショップ開催タイマー（30分延長版・あり/なし＆延長中表示切替対応）
-    const SHOP_TIMER_KEY = 'cn_shop_target_ms_v2';
-    const DEFAULT_SHOP_TARGET_MS = 1798011900000;
-    let shopTargetMs = Number(localStorage.getItem(SHOP_TIMER_KEY) || 0) || DEFAULT_SHOP_TARGET_MS;
-    if (!localStorage.getItem(SHOP_TIMER_KEY)) {
+    // スタンプショップ開催タイマー（30分カウントダウン・あり/なし＆延長中表示切替対応）
+    const SHOP_TIMER_KEY = 'cn_shop_target_ms_v3';
+    const SHOP_TIMER_DURATION_MS = 30 * 60 * 1000;
+    let shopTargetMs = Number(localStorage.getItem(SHOP_TIMER_KEY) || 0);
+    if (!shopTargetMs || shopTargetMs <= Date.now()) {
+      shopTargetMs = Date.now() + SHOP_TIMER_DURATION_MS;
       localStorage.setItem(SHOP_TIMER_KEY, String(shopTargetMs));
     }
     let timerEnabled = localStorage.getItem('cn_shop_timer_enabled') !== '0';
@@ -1248,7 +1364,12 @@
           .limit(1);
         if (error || !data || !data.length) return;
         const row = data[0];
-        applyShopTimerPayload(row.payload || {}, row.created_at);
+        const p = row.payload || {};
+        if (p.force_sync === true || (p.target_ms && Number(p.target_ms) > shopTargetMs)) {
+          applyShopTimerPayload(p, row.created_at);
+        } else {
+          renderShopTimer();
+        }
       } catch (e) {
         console.error('syncShopTimer error:', e);
       }
