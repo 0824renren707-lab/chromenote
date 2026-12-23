@@ -579,16 +579,26 @@
 
     <!-- ページ2：スタンプショップページ -->
     <section id="shopPage" class="shop-page hidden">
-      <div class="shop-shell">
+      <!-- 一般ユーザー向け（開発中＋カウントダウン） -->
+      <div id="shopLockedView" class="shop-wip-card" style="margin:auto">
+        <span class="shop-wip-badge">開発中</span>
+        <h2 class="shop-wip-title">スタンプショップ開発途中</h2>
+        <p class="shop-wip-sub">公開まであと少し！カウントダウン終了後にオープンします。</p>
+        <div id="shopTimerPage" style="font-size:16px;font-weight:800;color:#e0f2fe;background:rgba(15,23,42,.82);border:1px solid rgba(56,189,248,.4);border-radius:12px;padding:10px 18px">スタンプショップ開催まで 0時間30分00秒（延長中）</div>
+        <button id="backFromShopBtn" class="btn" type="button">← トーク一覧に戻る</button>
+      </div>
+
+      <!-- 管理者専用（ショップ本体） -->
+      <div id="shopAdminView" class="shop-shell hidden">
         <div class="shop-top">
           <div>
-            <h2 style="margin:0;font-size:20px;color:#f8fafc">🛍️ スタンプショップ</h2>
-            <div style="font-size:12px;color:#94a3b8">入手したスタンプはトーク画面のスタンプバーに自動追加されます（チャット送信で+15コイン）</div>
+            <h2 style="margin:0;font-size:20px;color:#f8fafc">👑🛍️ スタンプショップ（管理者プレビュー）</h2>
+            <div style="font-size:12px;color:#94a3b8">一般ユーザーにはカウントダウンのみ表示されています（チャット送信で+15コイン）</div>
           </div>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
             <span id="shopCoinBadge" class="coin-pill">🪙 500 コイン</span>
-            <div id="shopTimerPage" style="font-size:13px;font-weight:800;color:#e0f2fe;background:rgba(15,23,42,.82);border:1px solid rgba(56,189,248,.4);border-radius:999px;padding:8px 14px">スタンプショップ開催まで 0時間30分00秒（延長中）</div>
-            <button id="backFromShopBtn" class="btn" type="button">← トーク一覧に戻る</button>
+            <div id="shopTimerPageAdmin" style="font-size:13px;font-weight:800;color:#e0f2fe;background:rgba(15,23,42,.82);border:1px solid rgba(56,189,248,.4);border-radius:999px;padding:8px 14px">スタンプショップ開催まで 0時間30分00秒（延長中）</div>
+            <button id="backFromShopAdminBtn" class="btn" type="button">← トーク一覧に戻る</button>
           </div>
         </div>
         <div id="shopPackGrid" class="shop-grid"></div>
@@ -693,7 +703,7 @@
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-    const BUILD_VERSION = '2026-12-23-ui-v6';
+    const BUILD_VERSION = '2026-12-23-ui-v7';
     const SUPABASE_URL = 'https://akhkfrsxjnjhquvssylb.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_n3PZW3oH6eGwu5vVRiGk8g_cgxnF7Al';
     const BUCKET = 'chromenote-media';
@@ -878,6 +888,10 @@
       document.getElementById('goLobbyBtn').classList.toggle('active', page === 'lobby');
       document.getElementById('goChatBtn').classList.toggle('active', page === 'chat');
       document.getElementById('goShopHeaderBtn').classList.toggle('active', page === 'shop');
+      if (page === 'shop') {
+        document.getElementById('shopLockedView')?.classList.toggle('hidden', isAdmin);
+        document.getElementById('shopAdminView')?.classList.toggle('hidden', !isAdmin);
+      }
       if (page === 'chat') scrollBoardBottom();
     }
 
@@ -889,6 +903,7 @@
     document.getElementById('openShopBtn').addEventListener('click', () => showAppPage('shop'));
     document.getElementById('goShopHeaderBtn').addEventListener('click', () => showAppPage('shop'));
     document.getElementById('backFromShopBtn').addEventListener('click', () => showAppPage('lobby'));
+    document.getElementById('backFromShopAdminBtn')?.addEventListener('click', () => showAppPage('lobby'));
 
     const hasSavedAccount = () => !!(localStorage.getItem('cn_name')?.trim() && localStorage.getItem('cn_pass')?.trim());
     function setGateMsg(text, ok = false) {
@@ -1365,7 +1380,7 @@
     let timerExtended = true;
 
     function applyTimerVisibility() {
-      document.querySelectorAll('#shopTimerLobby,#shopTimerPage').forEach((el) => {
+      document.querySelectorAll('#shopTimerLobby,#shopTimerPage,#shopTimerPageAdmin').forEach((el) => {
         el.classList.toggle('hidden', !timerEnabled);
       });
     }
@@ -1394,8 +1409,10 @@
       }
       const el1 = document.getElementById('shopTimerLobby');
       const el2 = document.getElementById('shopTimerPage');
+      const el3 = document.getElementById('shopTimerPageAdmin');
       if (el1) el1.textContent = text;
       if (el2) el2.textContent = text;
+      if (el3) el3.textContent = text;
     }
 
     function applyShopTimerPayload(p, createdAt) {
