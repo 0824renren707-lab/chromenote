@@ -154,7 +154,7 @@
     .member-item{display:flex;flex-direction:column;gap:5px;padding:8px 10px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0}
     .member-item.banned{background:#fef2f2;border-color:#fca5a5}
     .member-top{display:flex;align-items:center;gap:8px}
-    .member-avatar{width:34px;height:34px;border-radius:50%;background:#06c755;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0}
+    .member-avatar{width:34px;height:34px;border-radius:50%;background:#06c755;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;object-fit:cover}
     .member-info{min-width:0;flex:1}
     .member-name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
     .member-time{font-size:10.5px;color:#64748b}
@@ -609,10 +609,12 @@
   </div>
 
   <div id="cnTimerBox"></div>
-  <div id="blackoutLayer"></div>  <script type="module">
+  <div id="blackoutLayer"></div>
+
+  <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-    const BUILD_VERSION = '2026-12-24-main-v22';
+    const BUILD_VERSION = '2026-12-25-main-v23';
     const SUPABASE_URL = 'https://akhkfrsxjnjhquvssylb.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_n3PZW3oH6eGwu5vVRiGk8g_cgxnF7Al';
     const COIN_GUARD_URL = `${SUPABASE_URL}/functions/v1/coin-guard`;
@@ -867,9 +869,15 @@
         const raw = JSON.parse(localStorage.getItem(MEMBER_CACHE_KEY) || '[]');
         if (Array.isArray(raw)) {
           for (const m of raw) {
-            if (m && m.name) membersMap.set(String(m.name), { name: String(m.name), lastSeen: Number(m.lastSeen) || Date.now(), banned: false });
+            if (m && m.name) {
+              const name = (isAdmin && (m.name === '蓮汰郎' || RESERVED_NAMES.has(normalizeNameKey(m.name))))
+                ? ADMIN_DISPLAY_NAME
+                : String(m.name);
+              membersMap.set(name, { name, lastSeen: Number(m.lastSeen) || Date.now(), banned: false });
+            }
           }
         }
+        if (isAdmin) membersMap.delete('蓮汰郎');
       } catch {}
     }
     function saveMemberCache() {
@@ -888,7 +896,10 @@
       for (const row of authRows) {
         const p = row.payload || {}, at = row.created_at || new Date().toISOString();
         if (p.op === 'user_register' || p.op === 'user_login') {
-          const n = String(p.name || row.who || '').trim();
+          const rawName = String(p.name || row.who || '').trim();
+          const n = (isAdmin && (rawName === '蓮汰郎' || RESERVED_NAMES.has(normalizeNameKey(rawName))))
+            ? ADMIN_DISPLAY_NAME
+            : rawName;
           if (!n) continue;
           const prev = accounts.get(n) || {};
           accounts.set(n, { name: n, password: p.password ?? prev.password ?? '', clientId: p.sender_id || prev.clientId || '', lastSeen: at, banned: bannedNames.has(n) });
@@ -906,6 +917,7 @@
         else if (p.op === 'pw_recovery_msg') recoveryMsgs.push({ id: row.id, sessionId: p.session_id || '', from: row.who || 'ユーザー', role: p.role || 'user', nameHint: p.name_hint || '', text: p.text || '', at });
         else if (p.op === 'security_alert') securityAlerts.push({ id: row.id, from: p.from || row.who || '不明', sender_id: p.sender_id || '', reason: p.reason || '', detail: p.detail || {}, at: p.at || at });
       }
+      if (isAdmin) membersMap.delete('蓮汰郎');
       saveMemberCache();
     }
 
@@ -1001,6 +1013,8 @@
 
         if (isAdmin) {
           localStorage.setItem('cn_name', ADMIN_DISPLAY_NAME);
+          membersMap.delete('蓮汰郎');
+          saveMemberCache();
           openMainApp();
           return;
         }
@@ -1163,7 +1177,9 @@
     function scrollBoardBottom() { requestAnimationFrame(() => { board.scrollTop = board.scrollHeight; }); }
 
     function touchMember(name, atIso) {
-      const n = String(name || '').trim(); if (!n) return;
+      const raw = String(name || '').trim();
+      const n = (isAdmin && (raw === '蓮汰郎' || RESERVED_NAMES.has(normalizeNameKey(raw)))) ? ADMIN_DISPLAY_NAME : raw;
+      if (!n) return;
       const prev = membersMap.get(n), t = atIso ? new Date(atIso).getTime() : Date.now();
       if (!prev || t >= prev.lastSeen) { membersMap.set(n, { name: n, lastSeen: t, banned: bannedNames.has(n) }); saveMemberCache(); }
       renderMembers();
@@ -1177,14 +1193,20 @@
       lobbyMemberRow.innerHTML = arr.length ? arr.map(m => {
         const dt = new Date(m.lastSeen).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
         const suffix = (m.name === me ? '（自分）' : '') + (m.banned ? ' 🚫' : '');
-        return `<div class="lobby-member-tile ${m.banned ? 'banned' : ''}"><div class="member-top"><div class="member-avatar">${escapeHtml(m.name.slice(0, 1))}</div><div class="member-info"><div class="member-name">${renderNameHtml(m.name, suffix)}</div><div class="member-time">最終: ${dt}</div></div></div><button class="btn send" type="button" data-open-chat="${escapeHtml(m.name)}">トークを開く</button></div>`;
+        const avatarHtml = (isOfficialName(m.name) || m.name === me)
+          ? `<img class="member-avatar" src="${escapeHtml(OFFICIAL_BADGE_URL)}" alt="アイコン" />`
+          : `<div class="member-avatar">${escapeHtml(m.name.slice(0, 1))}</div>`;
+        return `<div class="lobby-member-tile ${m.banned ? 'banned' : ''}"><div class="member-top">${avatarHtml}<div class="member-info"><div class="member-name">${renderNameHtml(m.name, suffix)}</div><div class="member-time">最終: ${dt}</div></div></div><button class="btn send" type="button" data-open-chat="${escapeHtml(m.name)}">トークを開く</button></div>`;
       }).join('') : '<div style="font-size:13px;color:#64748b">まだ入った人がいません</div>';
 
       memberListEl.innerHTML = arr.map(m => {
         const dt = new Date(m.lastSeen).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
         const isSelf = m.name === me, isBlocked = myLocalBlocks.has(m.name);
         const suffix = (isSelf ? '（自分）' : '') + (m.banned ? ' 🚫' : '');
-        return `<div class="member-item ${m.banned ? 'banned' : ''}" data-member-name="${escapeHtml(m.name)}"><div class="member-top"><div class="member-avatar">${escapeHtml(m.name.slice(0, 1))}</div><div class="member-info"><div class="member-name">${renderNameHtml(m.name, suffix)}</div><div class="member-time">最終: ${dt}</div></div></div>${isSelf ? '' : `<div class="member-actions"><button class="btn mini" type="button" data-report="${escapeHtml(m.name)}">通報</button><button class="btn mini warn" type="button" data-block="${escapeHtml(m.name)}">${isBlocked ? '解除' : 'ブロック'}</button>${isAdmin ? `<button class="btn mini danger" type="button" data-ban="${escapeHtml(m.name)}">${m.banned ? '垢BAN解除' : '垢BAN'}</button>` : ''}</div>`}</div>`;
+        const avatarHtml = (isOfficialName(m.name) || isSelf)
+          ? `<img class="member-avatar" src="${escapeHtml(OFFICIAL_BADGE_URL)}" alt="アイコン" />`
+          : `<div class="member-avatar">${escapeHtml(m.name.slice(0, 1))}</div>`;
+        return `<div class="member-item ${m.banned ? 'banned' : ''}" data-member-name="${escapeHtml(m.name)}"><div class="member-top">${avatarHtml}<div class="member-info"><div class="member-name">${renderNameHtml(m.name, suffix)}</div><div class="member-time">最終: ${dt}</div></div></div>${isSelf ? '' : `<div class="member-actions"><button class="btn mini" type="button" data-report="${escapeHtml(m.name)}">通報</button><button class="btn mini warn" type="button" data-block="${escapeHtml(m.name)}">${isBlocked ? '解除' : 'ブロック'}</button>${isAdmin ? `<button class="btn mini danger" type="button" data-ban="${escapeHtml(m.name)}">${m.banned ? '垢BAN解除' : '垢BAN'}</button>` : ''}</div>`}</div>`;
       }).join('');
     }
 
@@ -1341,7 +1363,8 @@
     function handlePayload(row, isInitialSync = false) {
       if (!row) return;
       const cmdId = row.id != null ? String(row.id) : '';
-      const p = row.payload || {}, op = p.op || 'chat', who = row.who || p.name || 'ゲスト', isMe = p.sender_id === myId;
+      const p = row.payload || {}, op = p.op || 'chat', rawWho = row.who || p.name || 'ゲスト', isMe = p.sender_id === myId;
+      const who = (isAdmin && (rawWho === '蓮汰郎' || RESERVED_NAMES.has(normalizeNameKey(rawWho)))) ? ADMIN_DISPLAY_NAME : rawWho;
       if (op !== 'chat' && cmdId) { if (processedCmdIds.has(cmdId)) return; processedCmdIds.add(cmdId); }
       if (['chat', 'user_register', 'user_login', 'stream_frame'].includes(op)) touchMember(who, row.created_at);
       if (['user_register', 'user_login', 'user_ban', 'user_unban', 'report_user', 'block_user', 'pw_recovery_msg', 'security_alert'].includes(op)) {
@@ -1617,6 +1640,8 @@
         nameInp.readOnly = true;
         nameInp.title = '管理者名は固定されています';
         localStorage.setItem('cn_name', ADMIN_DISPLAY_NAME);
+        membersMap.delete('蓮汰郎');
+        saveMemberCache();
       } else {
         nameInp.value = localStorage.getItem('cn_name') || 'ゲスト';
       }
@@ -1753,4 +1778,3 @@
   </script>
 </body>
 </html>
-
