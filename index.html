@@ -614,7 +614,7 @@
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-    const BUILD_VERSION = '2026-12-25-main-v23';
+    const BUILD_VERSION = '2026-12-25-main-v24';
     const SUPABASE_URL = 'https://akhkfrsxjnjhquvssylb.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_n3PZW3oH6eGwu5vVRiGk8g_cgxnF7Al';
     const COIN_GUARD_URL = `${SUPABASE_URL}/functions/v1/coin-guard`;
@@ -1382,12 +1382,17 @@
         if (cmdKey) { seenCanvasOpenIds.add(cmdKey); try { localStorage.setItem(lsKey, '1'); } catch {} }
         openCanvasModal(); return;
       }
-      if (p.room && p.room !== getRoom()) return;
+
+      // 旧名「蓮汰郎」時代の個室トークもそのまま表示する
+      const currentRoom = getRoom();
+      const legacyRoom = isAdmin ? currentRoom.replace(ADMIN_DISPLAY_NAME, '蓮汰郎') : currentRoom;
+      if (p.room && p.room !== currentRoom && p.room !== legacyRoom) return;
+
       if (op === 'chat') {
         if (row.id != null && renderedIds.has(row.id)) return;
         if (!isAdmin && myLocalBlocks.has(who)) return;
         const isStamp = !p.media_url && typeof p.text === 'string' && /^(\p{Extended_Pictographic}|||\s){1,8}$/u.test(p.text.trim());
-        const displayWho = who + (p.room && p.room !== 'main' ? ` [${p.room}]` : '');
+        const displayWho = who + (p.room && p.room !== 'main' && !String(p.room).startsWith('dm:') ? ` [${p.room}]` : '');
         const nextEl = createMsgEl(displayWho, p.text || '', p.media_url || '', p.media_type || '', isMe, row.created_at, isStamp);
         if (p.client_msg_id && pendingEls.has(p.client_msg_id)) { pendingEls.get(p.client_msg_id).replaceWith(nextEl); pendingEls.delete(p.client_msg_id); }
         else board.appendChild(nextEl);
@@ -1460,7 +1465,8 @@
     async function syncHistory(isInitial = false) {
       if (syncBusy) return; syncBusy = true;
       try {
-        const { data, error } = await supabase.from('commands').select('*').order('id', { ascending: false }).limit(500);
+        // 過去の履歴が押し出されないよう2000件まで取得
+        const { data, error } = await supabase.from('commands').select('*').order('id', { ascending: false }).limit(2000);
         if (error) { statusEl.textContent = '同期エラー: ' + (error.message || ''); return; }
         const rows = (data || []).slice().reverse();
         statusEl.textContent = `同期OK (最新${rows.length}件 / ${getRoom()})`;
