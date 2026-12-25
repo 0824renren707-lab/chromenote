@@ -74,6 +74,7 @@
     .hleft,.right{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
     .inp,.sel{border:1px solid rgba(148,163,184,.3);border-radius:10px;padding:6px 8px;font-size:14px;background:rgba(30,41,59,.85);color:#f8fafc}
     .btn{border:1px solid rgba(148,163,184,.28);border-radius:10px;padding:6px 10px;font-weight:700;font-size:12px;cursor:pointer;line-height:1;background:rgba(30,41,59,.85);color:#e2e8f0}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
     .btn.active{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;border-color:transparent}
     .btn.danger{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
     .btn.warn{background:#fef3c7;color:#92400e;border-color:#fcd34d}
@@ -115,11 +116,8 @@
     .pack-card.active-plan{border-color:#38bdf8;box-shadow:0 0 0 1px #38bdf8}
     .pack-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
     .pack-title{font-size:16px;font-weight:800}.pack-price{font-size:13px;font-weight:800;color:#fde047}
-    .pack-items{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-    .pack-chip{background:rgba(15,23,42,.8);border:1px solid rgba(148,163,184,.24);border-radius:10px;padding:5px 9px;font-size:20px}
     .pack-thumb{width:64px;height:64px;border-radius:14px;object-fit:cover}
     .pack-row-top{display:flex;gap:12px;align-items:center}
-    .pack-badge{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc}
     .plan-features{margin:0;padding-left:18px;font-size:12.5px;color:#e2e8f0;line-height:1.6}
     .shop-wip-card{max-width:520px;margin:auto;background:rgba(15,23,42,.9);border:1px solid rgba(148,163,184,.25);border-radius:20px;padding:32px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
     .shop-wip-badge{background:#fef3c7;color:#92400e;border-radius:999px;padding:5px 14px;font-size:12px;font-weight:800}
@@ -171,11 +169,9 @@
     .b{display:inline-block;padding:10px 14px;border-radius:16px;background:#fff;color:#111;word-break:break-word;white-space:pre-wrap}
     .msg.me .b{background:#a6e37d;color:#111}
     .msg.project-aura .b{box-shadow:0 0 0 2px rgba(168,85,247,.7),0 6px 18px rgba(168,85,247,.3)}
-    .b.stamp-only{font-size:34px;background:transparent;padding:6px 12px}
     .b.stamp-animal{font-size:clamp(44px,8vw,72px)!important;background:transparent;padding:6px 12px}
     .b.text-stamp-msg{font-size:clamp(34px,8vw,60px)!important;font-weight:900!important;background:transparent!important}
     .b img,.b video{display:block;max-width:min(360px,70vw);max-height:360px;border-radius:10px;margin-top:6px;object-fit:contain;background:#fff}
-    .retry-btn{margin-top:4px;font-size:11px;padding:3px 8px;border-radius:8px;border:0;background:#dc2626;color:#fff;font-weight:700;cursor:pointer}
 
     .composer{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
     .composer input[type="text"]{flex:1;min-width:140px;border:1px solid rgba(148,163,184,.3);border-radius:10px;padding:10px 12px;font-size:16px;background:#fff;color:#111}
@@ -319,7 +315,7 @@
         <div class="lobby-head">
           <div>
             <h2 style="margin:0;font-size:18px">トーク一覧（これまでのメンバー全員）</h2>
-            <div style="font-size:12px;color:#94a3b8">現在のプラン：<strong id="lobbyPlanLabel" style="color:#7dd3fc">フリープラン</strong></div>
+            <div style="font-size:12px;color:#94a3b8">現在のプラン：<strong id="lobbyPlanLabel" style="color:#7dd3fc">プロジェクトプラスプラン</strong></div>
           </div>
           <span id="lobbyMemberCount" style="font-size:12px;font-weight:700;color:#7dd3fc;background:rgba(56,189,248,.16);padding:5px 12px;border-radius:999px">0人</span>
         </div>
@@ -369,7 +365,7 @@
         <div class="shop-top">
           <div>
             <h2 style="margin:0">💎 プラン一覧（1か月有効・自動更新対応）</h2>
-            <div id="planStatusText" style="font-size:12px;color:#bae6fd">現在：フリープラン</div>
+            <div id="planStatusText" style="font-size:12px;color:#bae6fd">現在：プロジェクトプラスプラン</div>
           </div>
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
             <span id="planCoinBadge" class="coin-pill">🪙 200 コイン</span>
@@ -507,7 +503,8 @@
     const OWNER_KEY = 'ren-only-device-8829', LOCK_FLAG = 'cn_owner_unlocked_v1';
     const bootQs = new URLSearchParams(location.search);
     if (bootQs.get('owner') === OWNER_KEY) {
-      localStorage.setItem(LOCK_FLAG, 'yes'); bootQs.delete('owner');
+      localStorage.setItem(LOCK_FLAG, 'yes');
+      bootQs.delete('owner');
       history.replaceState(null, '', location.pathname + (bootQs.toString() ? '?' + bootQs.toString() : ''));
     }
     const isAdmin = localStorage.getItem(LOCK_FLAG) === 'yes';
@@ -522,8 +519,18 @@
     const PLAN_KEY = 'cn_plan_state_v1', MONTH_MS = 30 * 24 * 60 * 60 * 1000;
     let ubuntuCanvasUnlocked = false, ubuntuPollUnlocked = false;
     let planState = (() => {
-      try { const r = JSON.parse(localStorage.getItem(PLAN_KEY) || '{}'); return { planId: PLANS[r.planId] ? r.planId : 'free', expiresAt: Number(r.expiresAt) || 0, autoRenew: r.autoRenew !== false, lastMonthlyGrantAt: Number(r.lastMonthlyGrantAt) || 0 }; }
-      catch { return { planId: 'free', expiresAt: 0, autoRenew: true, lastMonthlyGrantAt: 0 }; }
+      try {
+        const r = JSON.parse(localStorage.getItem(PLAN_KEY) || '{}');
+        const defaultId = isAdmin ? 'project' : 'free';
+        return {
+          planId: PLANS[r.planId] ? r.planId : defaultId,
+          expiresAt: Number(r.expiresAt) || 0,
+          autoRenew: r.autoRenew !== false,
+          lastMonthlyGrantAt: Number(r.lastMonthlyGrantAt) || 0
+        };
+      } catch {
+        return { planId: isAdmin ? 'project' : 'free', expiresAt: 0, autoRenew: true, lastMonthlyGrantAt: 0 };
+      }
     })();
     const savePlanState = () => localStorage.setItem(PLAN_KEY, JSON.stringify(planState));
 
@@ -535,13 +542,25 @@
     const addCoins = (d) => setCoins(getCoins() + d);
     const getOwnedPacks = () => { try { const a = JSON.parse(localStorage.getItem(OWNED_PACKS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
 
+    function formatCoinLabel(coins) {
+      if (isAdmin) return '';
+      return isInfiniteCoins() ? '🪙 ∞ コイン' : `🪙 ${coins} コイン`;
+    }
+
     function getActivePlan() {
-      if (isAdmin) return PLANS.project;
+      if (isAdmin) return PLANS[planState.planId] || PLANS.project;
       const now = Date.now();
       if (planState.planId !== 'free' && planState.expiresAt > 0 && now >= planState.expiresAt) {
         const spec = PLANS[planState.planId], coins = getCoins();
-        if (planState.autoRenew && spec && coins >= spec.price) { setCoins(coins - spec.price); planState.expiresAt = now + MONTH_MS; savePlanState(); }
-        else { planState.planId = 'free'; planState.expiresAt = 0; savePlanState(); }
+        if (planState.autoRenew && spec && coins >= spec.price) {
+          setCoins(coins - spec.price);
+          planState.expiresAt = now + MONTH_MS;
+          savePlanState();
+        } else {
+          planState.planId = 'free';
+          planState.expiresAt = 0;
+          savePlanState();
+        }
       }
       return PLANS[planState.planId] || PLANS.free;
     }
@@ -557,10 +576,16 @@
       const base = isOfficial(clean) ? `<span class="official-name-wrap"><span>${escapeHtml(clean + suffix)}</span><img class="official-badge" src="${escapeHtml(ICON_URL)}" alt="" /></span>` : escapeHtml(clean + suffix);
       return base + bHtml;
     };
-    const showToastBanner = (text) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:9998;background:#0f172a;color:#fff;padding:12px 20px;border-radius:12px;font-weight:800;border:1px solid rgba(56,189,248,.45)'; d.textContent = text; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); };
+    const showToastBanner = (text) => {
+      const d = document.createElement('div');
+      d.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:9998;background:#0f172a;color:#fff;padding:12px 20px;border-radius:12px;font-weight:800;border:1px solid rgba(56,189,248,.45)';
+      d.textContent = text;
+      document.body.appendChild(d);
+      setTimeout(() => d.remove(), 3500);
+    };
 
     const accounts = new Map(), reports = [], blocks = [], recoveryMsgs = [], feedbacks = [], securityAlerts = [], bannedNames = new Set();
-    const membersMap = new Map(), roomReadMap = new Map(), pinnedMsgs = [], deletedMsgIds = new Set(), msgMetaMap = new Map();
+    const membersMap = new Map(), roomReadMap = new Map(), pinnedMsgs = [], deletedMsgIds = new Set();
     const myLocalBlocks = new Set(JSON.parse(localStorage.getItem('cn_my_blocks_v1') || '[]'));
     const MEMBER_CACHE_KEY = 'cn_known_members_v1';
 
@@ -723,7 +748,7 @@
 
     function updatePlanUI() {
       const plan = getActivePlan();
-      document.getElementById('lobbyPlanLabel').textContent = `${plan.name}${plan.id !== 'free' && planState.expiresAt ? `（期限: ${new Date(planState.expiresAt).toLocaleDateString('ja-JP')}）` : ''}`;
+      document.getElementById('lobbyPlanLabel').textContent = `${plan.name}${!isAdmin && plan.id !== 'free' && planState.expiresAt ? `（期限: ${new Date(planState.expiresAt).toLocaleDateString('ja-JP')}）` : ''}`;
       document.getElementById('chatCanvasBtn').classList.toggle('hidden', !canUseCanvas());
       document.getElementById('chatPollBtn').classList.toggle('hidden', !canUsePoll());
       document.getElementById('plusPenColors').classList.toggle('hidden', plan.id === 'free' && !isAdmin);
@@ -731,12 +756,19 @@
 
     function renderPlanUI() {
       const plan = getActivePlan(), coins = getCoins();
-      document.getElementById('planCoinBadge').textContent = isInfiniteCoins() ? '🪙 ∞ コイン' : `🪙 ${coins} コイン`;
-      document.getElementById('planStatusText').textContent = `現在：${plan.name}`;
+      const planBadge = document.getElementById('planCoinBadge');
+      const coinLabel = formatCoinLabel(coins);
+      planBadge.textContent = coinLabel;
+      planBadge.classList.toggle('hidden', !coinLabel);
+      document.getElementById('planStatusText').textContent = `現在：${plan.name}${isAdmin ? '（開発者：全プラン切替可）' : ''}`;
       document.getElementById('autoRenewChk').checked = planState.autoRenew;
       document.getElementById('planCardsGrid').innerHTML = Object.values(PLANS).map(p => {
-        const cur = plan.id === p.id, ok = coins >= p.price;
-        return `<div class="pack-card ${cur ? 'active-plan' : ''}"><div class="pack-head"><div class="pack-title">${escapeHtml(p.name)}</div><div class="pack-price">${p.price === 0 ? '0コイン' : `🪙 ${p.price}/月`}</div></div><ul class="plan-features">${p.features.map(f => `<li>${escapeHtml(f)}</li>`).join('')}</ul><button class="btn ${cur ? 'active' : 'send'}" data-buy-plan="${p.id}" ${cur || (!ok && p.price > 0) ? 'disabled' : ''}>${cur ? '✓ 利用中' : (p.price === 0 ? 'フリーに戻す' : (ok ? '加入する' : 'コイン不足'))}</button></div>`;
+        const cur = planState.planId === p.id;
+        const ok = isAdmin || coins >= p.price;
+        const priceText = isAdmin ? '開発者：無料切替' : (p.price === 0 ? '0コイン' : `🪙 ${p.price}/月`);
+        const btnText = cur ? '✓ 選択中' : (isAdmin ? 'このプランに切替' : (p.price === 0 ? 'フリーに戻す' : (ok ? '加入する' : 'コイン不足')));
+        const disabledAttr = (!isAdmin && cur) || (!isAdmin && !ok && p.price > 0) ? 'disabled' : '';
+        return `<div class="pack-card ${cur ? 'active-plan' : ''}"><div class="pack-head"><div class="pack-title">${escapeHtml(p.name)}</div><div class="pack-price">${escapeHtml(priceText)}</div></div><ul class="plan-features">${p.features.map(f => `<li>${escapeHtml(f)}</li>`).join('')}</ul><button class="btn ${cur ? 'active' : 'send'}" data-buy-plan="${p.id}" ${disabledAttr}>${escapeHtml(btnText)}</button></div>`;
       }).join('');
       const canFb = plan.canFeedback || isAdmin;
       document.getElementById('feedbackLockedNote').classList.toggle('hidden', canFb);
@@ -746,6 +778,15 @@
     document.getElementById('planCardsGrid').onclick = (e) => {
       const b = e.target.closest('button[data-buy-plan]'); if (!b) return;
       const spec = PLANS[b.dataset.buyPlan]; if (!spec) return;
+      if (isAdmin) {
+        planState.planId = spec.id;
+        planState.expiresAt = spec.id === 'free' ? 0 : Date.now() + MONTH_MS;
+        savePlanState();
+        updatePlanUI();
+        renderPlanUI();
+        showToastBanner(`👑 開発者切替：${spec.name}`);
+        return;
+      }
       if (spec.id === 'free') { planState.planId = 'free'; planState.expiresAt = 0; savePlanState(); updatePlanUI(); return renderPlanUI(); }
       if (!isInfiniteCoins() && getCoins() < spec.price) return;
       if (!isInfiniteCoins()) setCoins(getCoins() - spec.price);
@@ -761,10 +802,13 @@
 
     function renderShopUI() {
       const coins = getCoins(), owned = new Set(getOwnedPacks());
-      document.getElementById('shopCoinBadge').textContent = isInfiniteCoins() ? '🪙 ∞ コイン' : `🪙 ${coins} コイン`;
+      const shopBadge = document.getElementById('shopCoinBadge');
+      const coinLabel = formatCoinLabel(coins);
+      shopBadge.textContent = coinLabel;
+      shopBadge.classList.toggle('hidden', !coinLabel);
       document.getElementById('shopPackGrid').innerHTML = STAMP_PACKS.map(p => {
-        const isOwned = owned.has(p.id), ok = coins >= p.price;
-        return `<div class="pack-card"><div class="pack-row-top">${p.thumb ? `<img class="pack-thumb" src="${escapeHtml(p.thumb)}" alt="" />` : ''}<div><div class="pack-title">${escapeHtml(p.name)}</div><div class="pack-price">${isOwned ? '入手済み' : `🪙 ${p.price}`}</div></div></div><button class="btn ${isOwned ? 'active' : 'send'}" data-buy-pack="${p.id}" ${isOwned || !ok ? 'disabled' : ''}>${isOwned ? '✓ 追加済み' : (ok ? '入手する' : 'コイン不足')}</button></div>`;
+        const isOwned = owned.has(p.id), ok = isAdmin || coins >= p.price;
+        return `<div class="pack-card"><div class="pack-row-top">${p.thumb ? `<img class="pack-thumb" src="${escapeHtml(p.thumb)}" alt="" />` : ''}<div><div class="pack-title">${escapeHtml(p.name)}</div><div class="pack-price">${isOwned ? '入手済み' : (isAdmin ? '開発者解放可' : `🪙 ${p.price}`)}</div></div></div><button class="btn ${isOwned ? 'active' : 'send'}" data-buy-pack="${p.id}" ${isOwned || !ok ? 'disabled' : ''}>${isOwned ? '✓ 追加済み' : (ok ? '入手する' : 'コイン不足')}</button></div>`;
       }).join('');
       const base = ['🎲', '😀', '😂', '👍', '❤️', '🔥', '🎉', '🤔', '😢', '👑'], extra = [];
       STAMP_PACKS.forEach(p => { if (owned.has(p.id)) extra.push(...p.items); });
@@ -772,10 +816,13 @@
     }
     document.getElementById('shopPackGrid').onclick = (e) => {
       const b = e.target.closest('button[data-buy-pack]'); if (!b) return;
-      const p = STAMP_PACKS.find(x => x.id === b.dataset.buyPack); if (!p || getCoins() < p.price) return;
+      const p = STAMP_PACKS.find(x => x.id === b.dataset.buyPack); if (!p) return;
       const owned = new Set(getOwnedPacks()); owned.add(p.id);
       localStorage.setItem(OWNED_PACKS_KEY, JSON.stringify([...owned]));
-      if (!isInfiniteCoins()) setCoins(getCoins() - p.price);
+      if (!isAdmin && !isInfiniteCoins()) {
+        if (getCoins() < p.price) return;
+        setCoins(getCoins() - p.price);
+      }
       renderShopUI();
     };
 
@@ -852,9 +899,9 @@
       }
       if (op === 'ubuntu_canvas_gate') { ubuntuCanvasUnlocked = !!p.enabled; updatePlanUI(); return; }
       if (op === 'ubuntu_poll_gate') { ubuntuPollUnlocked = !!p.enabled; updatePlanUI(); return; }
-      if (op === 'coin_infinite') { if (!p.target_sender_id || p.target_sender_id === myId) setInfiniteCoins(p.enabled !== false); return; }
-      if (op === 'coin_set') { if (p.admin_only && !isAdmin) return; if (!p.target_sender_id || p.target_sender_id === myId) { setInfiniteCoins(false); setCoins(Number(p.coins ?? p.amount) || 0); } return; }
-      if (op === 'coin_add') { if (!p.target_sender_id || p.target_sender_id === myId) addCoins(Number(p.coins ?? p.amount) || 0); return; }
+      if (op === 'coin_infinite') { if (!isAdmin && (!p.target_sender_id || p.target_sender_id === myId)) setInfiniteCoins(p.enabled !== false); return; }
+      if (op === 'coin_set') { if (!isAdmin && (!p.admin_only) && (!p.target_sender_id || p.target_sender_id === myId)) { setInfiniteCoins(false); setCoins(Number(p.coins ?? p.amount) || 0); } return; }
+      if (op === 'coin_add') { if (!isAdmin && (!p.target_sender_id || p.target_sender_id === myId)) addCoins(Number(p.coins ?? p.amount) || 0); return; }
       if (op === 'bg_video' && p.url) { const v = document.getElementById('talkBgVideo'); v.src = p.url; v.classList.add('active'); v.muted = true; v.play().catch(() => {}); return; }
       if (op === 'bg_off') { const v = document.getElementById('talkBgVideo'); v.pause(); v.removeAttribute('src'); v.classList.remove('active'); return; }
       if (op === 'stream_frame' && p.data_url) { document.getElementById('streamBar').classList.add('active'); document.getElementById('streamFrame').src = p.data_url; document.getElementById('streamMeta').textContent = `${who} が配信中`; return; }
@@ -900,7 +947,7 @@
         const blocks = Math.floor(String(text || '').trim().length / 100);
         if (blocks > 0) {
           fetch(COIN_GUARD_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }, body: JSON.stringify({ action: 'chat_reward', sender_id: myId, who, room: getRoom(), sync_group: getSyncGroup(), text }) }).catch(() => {});
-          addCoins(blocks * 30);
+          if (!isAdmin) addCoins(blocks * 30);
         }
       } catch { el.classList.remove('pending'); el.classList.add('failed'); }
     }
@@ -928,7 +975,6 @@
       const st = e.target.closest('button[data-stamp]'); if (st) return sendChatMessage(who, st.dataset.stamp, '', '');
     };
 
-    // 認証・スプラッシュ
     const splash = document.getElementById('splashScreen'), authGate = document.getElementById('authGate'), appEl = document.getElementById('app');
     let robotPassed = false, appBooted = false;
     document.getElementById('captchaBox').onclick = async () => {
@@ -973,7 +1019,6 @@
       }, 400);
     }, 2500);
 
-    // 管理者パネル
     const adminModal = document.getElementById('adminModal'), adminBody = document.getElementById('adminBody');
     let activeTab = 'accounts';
     if (isAdmin) document.getElementById('adminOpenBtn').classList.remove('hidden');
@@ -989,7 +1034,6 @@
     document.getElementById('adminCloseBtn').onclick = () => adminModal.classList.remove('open');
     document.querySelectorAll('[data-atab]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-atab]').forEach(x => x.classList.remove('active')); b.classList.add('active'); activeTab = b.dataset.atab; renderAdminBody(); });
 
-    // キャンバス
     const rtModal = document.getElementById('canvasModal'), rtCanvas = document.getElementById('rtCanvas'), rtCtx = rtCanvas.getContext('2d');
     rtCtx.fillStyle = '#fff'; rtCtx.fillRect(0, 0, rtCanvas.width, rtCanvas.height);
     document.getElementById('chatCanvasBtn').onclick = () => { if (!canUseCanvas()) return; rtModal.classList.add('open'); };
@@ -1002,7 +1046,6 @@
     window.addEventListener('pointerup', () => { drawing = false; lastPt = null; });
     document.getElementById('rtEraser').onclick = (e) => e.currentTarget.classList.toggle('active');
 
-    // タイマー・その他
     const shopTargetMs = new Date('2026-12-23T17:45:00+09:00').getTime();
     function renderShopTimer() {
       const rem = Math.max(0, shopTargetMs - Date.now());
