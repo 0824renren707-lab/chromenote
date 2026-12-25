@@ -287,7 +287,7 @@
         <button id="goChatBtn" class="btn" type="button">トーク</button>
         <button id="goShopHeaderBtn" class="btn" type="button">スタンプショップ</button>
         <button id="goPlanHeaderBtn" class="btn" type="button">プラン</button>
-        <button id="notifyToggleBtn" class="btn" type="button">🔔 通知オン</button>
+        <button id="notifyToggleBtn" class="btn" type="button">🔕 通知オン</button>
         <button class="btn active" data-theme="">標準</button>
         <button class="btn" data-theme="theme-retro">レトロ</button>
         <button class="btn" data-theme="theme-neon">ネオン</button>
@@ -466,6 +466,19 @@
       <span id="rtStatus" class="status">待機中</span>
     </div>
     <div class="canvas-stage"><canvas id="rtCanvas" width="1200" height="800"></canvas></div>
+  </div>
+
+  <div id="pollModal" class="admin-modal">
+    <div class="admin-card" style="max-width:460px">
+      <div class="admin-head"><span>📊 投票を作成</span><button id="pollCloseBtn" class="btn" type="button">閉じる</button></div>
+      <div class="admin-body">
+        <label class="field-lbl">質問</label>
+        <input id="pollQuestionInp" class="gate-inp" placeholder="例：次のゲーム何する？" maxlength="60" />
+        <label class="field-lbl">選択肢（改行で区切る・2〜6個）</label>
+        <textarea id="pollOptionsInp" class="gate-ta" placeholder="フォートナイト&#10;ロブロックス&#10;雑談"></textarea>
+        <button id="pollSubmitBtn" class="btn send" type="button" style="padding:10px">投票をチャットに投稿</button>
+      </div>
+    </div>
   </div>
 
   <div id="cnTimerBox"></div>
@@ -839,6 +852,117 @@
       renderPins(); try { await insertCmd(nameInp.value || 'ゲスト', 'pin_msg', { target_id: tid, unpin: true }); } catch {}
     };
 
+    // --- 通知（🔔 通知オン）---
+    const NOTIFY_KEY = 'cn_notify_enabled_v1';
+    let notifyEnabled = localStorage.getItem(NOTIFY_KEY) === '1';
+    const notifyBtn = document.getElementById('notifyToggleBtn');
+
+    function updateNotifyUI() {
+      if (!notifyBtn) return;
+      notifyBtn.textContent = notifyEnabled ? '🔔 通知ON' : '🔕 通知オン';
+      notifyBtn.classList.toggle('notify-on', notifyEnabled);
+    }
+    updateNotifyUI();
+
+    notifyBtn?.addEventListener('click', async () => {
+      if (!('Notification' in window)) return showToastBanner('このブラウザは通知非対応だよ');
+      if (notifyEnabled) {
+        notifyEnabled = false;
+        localStorage.setItem(NOTIFY_KEY, '0');
+        updateNotifyUI();
+        showToastBanner('通知をOFFにしたよ');
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm === 'granted') {
+        notifyEnabled = true;
+        localStorage.setItem(NOTIFY_KEY, '1');
+        updateNotifyUI();
+        showToastBanner('🔔 通知をONにしたよ！');
+      } else {
+        showToastBanner('ブラウザ設定で通知を許可してね');
+      }
+    });
+
+    function maybeNotifyNewMessage(who, text, isMe) {
+      if (isMe || !notifyEnabled) return;
+      if (document.visibilityState === 'visible' && document.hasFocus()) return;
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(`${who} - renダイストーク`, {
+          body: text || 'メディアが届きました',
+          icon: ICON_URL
+        });
+      }
+    }
+
+    // --- 投票（📊 投票）---
+    const pollModal = document.getElementById('pollModal');
+    const pollsMap = new Map();
+
+    document.getElementById('chatPollBtn').onclick = () => {
+      if (!canUsePoll()) return showToastBanner('投票機能は上位プランまたは解放中のみ使えます');
+      pollModal.classList.add('open');
+    };
+    document.getElementById('pollCloseBtn').onclick = () => pollModal.classList.remove('open');
+
+    document.getElementById('pollSubmitBtn').onclick = async () => {
+      const q = document.getElementById('pollQuestionInp').value.trim();
+      const opts = document.getElementById('pollOptionsInp').value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 6);
+      if (!q || opts.length < 2) return showToastBanner('質問と選択肢を2つ以上入れてね');
+      const who = isAdmin ? ADMIN_NAME : (nameInp.value || 'ゲスト').trim();
+      const pollId = 'poll_' + Date.now();
+      pollModal.classList.remove('open');
+      document.getElementById('pollQuestionInp').value = '';
+      document.getElementById('pollOptionsInp').value = '';
+      await insertCmd(who, 'poll_create', { poll_id: pollId, question: q, options: opts });
+      showToastBanner('📊 投票を投稿したよ！');
+    };
+
+    function renderOrUpdatePollEl(poll) {
+      let el = document.querySelector(`#board .msg[data-poll-id="${poll.id}"]`);
+      const total = poll.votes.size;
+      const counts = poll.options.map((_, idx) => [...poll.votes.values()].filter(v => v === idx).length);
+      const myVote = poll.votes.get(myId);
+
+      const html = `
+        <div class="meta-row"><span class="meta">${renderNameHtml(poll.who)} · 📊 投票</span></div>
+        <div class="b" style="min-width:240px">
+          <div style="font-weight:800;margin-bottom:8px">${escapeHtml(poll.question)}</div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            ${poll.options.map((opt, idx) => {
+              const c = counts[idx];
+              const pct = total ? Math.round((c / total) * 100) : 0;
+              const picked = myVote === idx;
+              return `<button type="button" data-vote-poll="${poll.id}" data-vote-idx="${idx}" style="text-align:left;padding:7px 10px;border-radius:8px;border:1px solid ${picked ? '#2563eb' : '#cbd5e1'};background:${picked ? '#dbeafe' : '#f8fafc'};color:#0f172a;cursor:pointer;font-weight:700">${escapeHtml(opt)} <span style="float:right;color:#475569">${c}票 (${pct}%)</span></button>`;
+            }).join('')}
+          </div>
+          <div style="font-size:11px;color:#64748b;margin-top:6px">合計 ${total} 票</div>
+        </div>`;
+
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'msg';
+        el.dataset.pollId = poll.id;
+        board.appendChild(el);
+        board.scrollTop = board.scrollHeight;
+      }
+      el.innerHTML = html;
+    }
+
+    board.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-vote-poll]');
+      if (!btn) return;
+      const pollId = btn.dataset.votePoll;
+      const idx = Number(btn.dataset.voteIdx);
+      const who = isAdmin ? ADMIN_NAME : (nameInp.value || 'ゲスト').trim();
+      const poll = pollsMap.get(pollId);
+      if (poll) {
+        poll.votes.set(myId, idx);
+        renderOrUpdatePollEl(poll);
+      }
+      await insertCmd(who, 'poll_vote', { poll_id: pollId, option_index: idx });
+    });
+
     function createMsgEl(who, text, mediaUrl, mediaType, isMe, createdAt, msgId = null, senderId = '', badge = '') {
       const div = document.createElement('div');
       div.className = 'msg' + (isMe ? ' me' : '') + (badge === 'Project+' ? ' project-aura' : '');
@@ -908,6 +1032,23 @@
 
       const curRoom = getRoom();
       if (p.room && p.room !== curRoom) return;
+
+      if (op === 'poll_create' && p.poll_id && p.question && Array.isArray(p.options)) {
+        if (!pollsMap.has(p.poll_id)) {
+          pollsMap.set(p.poll_id, { id: p.poll_id, who, question: p.question, options: p.options, votes: new Map() });
+        }
+        renderOrUpdatePollEl(pollsMap.get(p.poll_id));
+        return;
+      }
+      if (op === 'poll_vote' && p.poll_id && p.sender_id != null) {
+        const poll = pollsMap.get(p.poll_id);
+        if (poll) {
+          poll.votes.set(p.sender_id, Number(p.option_index));
+          renderOrUpdatePollEl(poll);
+        }
+        return;
+      }
+
       if (op === 'chat') {
         if (row.id != null && (renderedIds.has(row.id) || deletedMsgIds.has(Number(row.id)))) return;
         if (!isAdmin && myLocalBlocks.has(who)) return;
@@ -916,6 +1057,7 @@
         else board.appendChild(el);
         if (row.id != null) renderedIds.add(row.id);
         board.scrollTop = board.scrollHeight;
+        maybeNotifyNewMessage(who, p.text || '', p.sender_id === myId);
       }
     }
 
